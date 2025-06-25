@@ -1,0 +1,313 @@
+"use client"
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '../context/auth';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import toast from 'react-hot-toast';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { UserManagement } from '@/pages/usermanagement';
+
+export default function AdminDashboard() {
+  const { signUp, users, user } = useAuth();
+  const [formData, setFormData] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    traineeType: '',
+    class_of: '',
+    password: ''
+  });
+  const [activeTab, setActiveTab] = useState('enrollment');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const router = useRouter();
+
+  const traineeTypes = [
+    { value: 'loan_officer', label: 'Loan Officer' },
+    { value: 'team_leader', label: 'Team Leader' },
+    { value: 'quality_assurance', label: 'Quality Assurance' },
+    { value: 'other', label: 'Other' },
+    { value: 'admin', label: 'Admin' }
+  ];
+
+  const trainees = users.filter(user => user.role === 'trainee');
+  const loanofficers_count = users.filter(user => user.traineeType === 'loan_officer');
+  const teamleaders_count = users.filter(user => user.traineeType === 'team_leader');
+  const quality_assurance_count = users.filter(user => user.traineeType === 'quality_assurance');
+
+  // Redirect non-admin users to /login
+  useEffect(() => {
+    if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
+      router.push('/login');
+    }
+  }, [user, router]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.full_name || !formData.email || !formData.password || !formData.traineeType) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await signUp(
+        formData.full_name,
+        formData.email,
+        formData.password,
+        formData.phone,
+        formData.traineeType,
+        formData.class_of,
+        'trainee'
+      );
+      toast.success("Trainee account created successfully.");
+      setFormData({ full_name: '', email: '', phone: '', class_of: '', traineeType: '', password: '' });
+    } catch (error: any) {
+      console.error('HandleSubmit error:', error.message);
+      if (error.message.includes('Email already registered')) {
+        toast.error("Failed to create account. Email already exists.");
+      } else {
+        toast.error(error.message || "An unexpected error occurred.");
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
+    return null; // Prevent rendering during redirect
+  }
+
+  return (
+    <div className="w-full bg-gray-50 dark:bg-gray-900 p-6">
+      <div className="space-y-6">
+        
+        <div className="flex items-center space-x-3 mb-8">
+          <Users className="w-8 h-8 text-blue-600" />
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Newark TMS</h1>
+            <p className="text-gray-600 dark:text-gray-400">Manage trainee enrollment and learning paths</p>
+          </div>
+        </div>
+
+        <div className='border-b border-gray-200'>
+          <nav className='mb-px flex space-x-8'>
+            <button
+              onClick={() => setActiveTab('enrollment')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'enrollment'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <UserPlus className="w-4 h-4 inline mr-2"/>
+              Enrollment
+            </button>
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'users'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <Cog className="w-4 h-4 inline mr-2"/>
+              User Management
+            </button>
+          </nav>
+        </div>
+
+      {activeTab === 'enrollment' && (
+        <div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
+          <div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm md:text-2xl font-medium">Total Trainees</CardTitle>
+              <Users className="lg:block hidden h-6 w-6 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{trainees.length}</div>
+            </CardContent>
+          </Card>
+          </div>
+
+          <div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm md:text-2xl font-medium">Active Courses</CardTitle>
+              <Book className="lg:block hidden h-6 w-6 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">8</div>
+            </CardContent>
+          </Card>
+          </div>
+
+          <div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm md:text-2xl font-medium">Loan Officers</CardTitle>
+              <Banknote className="lg:block hidden h-6 w-6 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{loanofficers_count.length}</div>
+            </CardContent>
+          </Card>
+          </div>
+
+          <div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm md:text-2xl font-medium">Team Leaders</CardTitle>
+              <Star className="lg:block hidden h-6 w-6 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{teamleaders_count.length}</div>
+            </CardContent>
+          </Card>
+          </div>
+
+          <div>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-sm md:text-2xl font-medium">Quality Assurance</CardTitle>
+              <BadgeCheck className="lg:block hidden h-6 w-6 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{quality_assurance_count.length}</div>
+            </CardContent>
+          </Card>
+          </div>
+        </div>
+
+        <Card className='mb-4 md:mb-6'>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <UserPlus className="w-5 h-5" />
+              <span>Enroll New Trainee</span>
+            </CardTitle>
+            <CardDescription>
+              Create a new trainee account and assign their learning path
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Full Name *</Label>
+                  <Input
+                    id="name"
+                    type="text"
+                    placeholder="Enter trainee's full name"
+                    value={formData.full_name}
+                    onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="Enter email address"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Phone *</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="Enter Phone Number"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password">Password *</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Set trainees password"
+                    value={formData.password}
+                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="traineeType">Department/Role *</Label>
+                  <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select trainee department/role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {traineeTypes.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Training Path Assignment</h4>
+                <p className="text-sm text-blue-700 dark:text-blue-300 mb-2">
+                  All trainees will automatically be enrolled in:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="outline">Company Fundamentals</Badge>
+                  <Badge variant="outline">Department-Specific Training</Badge>
+                </div>
+              </div>
+
+              <Button type="submit" disabled={isSubmitting} className="w-full">
+                {isSubmitting ? "Creating Account..." : "Create Trainee Account"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Learning Paths Overview</CardTitle>
+            <CardDescription>
+              Current training modules by department
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {traineeTypes.map((type) => (
+                <div key={type.value} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div>
+                    <h4 className="font-medium">{type.label}</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Fundamentals + Specialized modules
+                    </p>
+                  </div>
+                  <Badge variant="secondary">
+                    {type.value === 'loan_officer' ? '6' : type.value === 'team_leader' ? '5' : '4'} modules
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+      )}
+     
+      {activeTab === 'users' && <UserManagement />}
+    </div> 
+    </div>
+  );
+}
