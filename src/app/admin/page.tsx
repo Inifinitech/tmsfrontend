@@ -12,6 +12,7 @@ import toast from 'react-hot-toast';
 import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserManagement } from '@/pages/usermanagement';
+import { ContentManagement } from '@/pages/contentmanagement';
 
 export default function AdminDashboard() {
   const { signUp, users, user } = useAuth();
@@ -40,7 +41,6 @@ export default function AdminDashboard() {
   const teamleaders_count = users.filter(user => user.traineeType === 'team_leader');
   const quality_assurance_count = users.filter(user => user.traineeType === 'quality_assurance');
 
-  // Redirect non-admin users to /login
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
       router.push('/login');
@@ -80,7 +80,7 @@ export default function AdminDashboard() {
   };
 
   if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
-    return null; // Prevent rendering during redirect
+    return null;
   }
 
   return (
@@ -118,6 +118,17 @@ export default function AdminDashboard() {
             >
               <Cog className="w-4 h-4 inline mr-2"/>
               User Management
+            </button>
+            <button
+              onClick={() => setActiveTab('content')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'content'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <Cog className="w-4 h-4 inline mr-2"/>
+              Content Management
             </button>
           </nav>
         </div>
@@ -307,6 +318,7 @@ export default function AdminDashboard() {
       )}
      
       {activeTab === 'users' && <UserManagement />}
+      {activeTab === 'content' && <ContentManagement />}
     </div> 
     </div>
   );

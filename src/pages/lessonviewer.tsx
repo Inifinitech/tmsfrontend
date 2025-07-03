@@ -2,20 +2,33 @@ import { useState, useEffect } from 'react';
 import { useLMS } from '@/app/context/lmscontext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
+// import { Progress } from '@/components/ui/progress';
 import { MarkdownRenderer } from './markdownrenderer';
-import { CheckCircle, Clock, ArrowLeft, ArrowRight, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
-import { toast } from 'react-hot-toast'
+import { Clock, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
+// import { toast } from 'react-hot-toast'
 import { Tooltip } from 'react-tooltip'
 
-export function LessonViewer() {
+// export function LessonViewer() {
+//   const { 
+//     currentLesson, 
+//     modules, 
+//     markLessonComplete, 
+//     isLessonCompleted, 
+//     setCurrentLesson 
+//   } = useLMS();
+
+const capitalize = (str:string) => {
+  if (!str) return 'Unknown';
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+}
+
+  export function LessonViewer() {
   const { 
     currentLesson, 
     modules, 
-    markLessonComplete, 
-    isLessonCompleted, 
     setCurrentLesson 
   } = useLMS();
+  
   const [readingTime, setReadingTime] = useState(0);
 
   useEffect(() => {
@@ -29,12 +42,12 @@ export function LessonViewer() {
     }
   }, [currentLesson]);
 
-  const handleMarkComplete = () => {
-    if (currentLesson && !isLessonCompleted(currentLesson.id)) {
-      markLessonComplete(currentLesson.id);
-      toast.success("Great job! You've successfully completed this lesson🎉.")
-    }
-  };
+  // const handleMarkComplete = () => {
+  //   if (currentLesson && !isLessonCompleted(currentLesson.id)) {
+  //     markLessonComplete(currentLesson.id);
+  //     toast.success("Great job! You've successfully completed this lesson🎉.")
+  //   }
+  // };
 
   const getNavigationButtons = () => {
     if (!currentLesson) return { prev: null, next: null };
@@ -71,7 +84,7 @@ export function LessonViewer() {
           </p>
           <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
             <p className="text-sm text-blue-600 dark:text-blue-400">
-              💡 <strong>Pro tip:</strong> Start with the "Getting Started" module to get familiar with our company culture and values.
+              💡 <strong>Pro tip:</strong> Start with the &quot;Getting Started&quot; module to get familiar with our company culture and values.
             </p>
           </div>
         </div>
@@ -79,23 +92,22 @@ export function LessonViewer() {
     );
   }
 
-  const isCompleted = isLessonCompleted(currentLesson.id);
-  const module = modules.find(m => m.slug === currentLesson.module);
+  // const isCompleted = isLessonCompleted(currentLesson.id);
+  const currentModule = modules.find(m => m.id === currentLesson.module_id);
 
   return (
     <div className="flex-1 bg-white dark:bg-gray-900">
       <div className="w-full lg:pl-4">
-        {/* Header */}
         <div className="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-0 z-10">
           <div className="px-6 py-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <Badge variant="outline" className="text-xs">
-                  {module?.title}
+                  {capitalize(currentModule?.type)}
                 </Badge>
                 <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
                   <Clock className="w-4 h-4" />
-                  <span>{currentLesson.estimatedTime} min read</span>
+                  <span>{currentLesson.estimated_time} min read</span>
                 </div>
               </div>
               {/* <div className="flex items-center space-x-2">
@@ -123,12 +135,10 @@ export function LessonViewer() {
           </div>
         </div>
 
-        {/* Content */}
         <div className="px-6 py-8">
           <MarkdownRenderer content={currentLesson.content} />
         </div>
 
-        {/* Navigation */}
         <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4">
           <div className="flex items-center justify-between">
             {prev ? (
