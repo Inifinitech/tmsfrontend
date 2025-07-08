@@ -1,15 +1,15 @@
 "use client"
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/app/context/auth';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import toast from 'react-hot-toast';
 import { Users, UserX, Trash2, UserCheck, RefreshCcw } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+// import { useRouter } from 'next/navigation';
 
 interface User {
   id: string;
@@ -25,13 +25,15 @@ interface User {
 
 export function UserManagement() {
   const { user, users, updateUserStatus, deleteUser, refreshUserPage } = useAuth();
+  const [classes, setClasses] = useState<{id: string; class_id: string}[]> ([])
   const [loadingId, setLoadingId] = useState<string | null>(null);
-  const router = useRouter();
+  // const router = useRouter();
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000'
 
-  if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
-    router.push('/');
-    return null;
-  }
+  // if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
+  //   router.push('/');
+  //   return null;
+  // }
 
   const trainees = users.filter(user => user.role === 'trainee');
 
@@ -85,6 +87,35 @@ export function UserManagement() {
     ).join(' ');
   };
 
+  // useEffect(() => {
+  //   if (user) {}
+  //   handleFetchClasses()
+  // }, [user])
+
+  // const handleFetchClasses = async () => {
+  //   const token = localStorage.getItem('access_token');
+  //   if (!token) return;
+
+  //   try {
+  //     const response = await fetch(`${api}classes/`, {
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         "Authorization": `Bearer ${token}`
+  //       }
+  //     })
+
+  //     if (!response.ok) {
+  //       const errorData = await response.json();
+  //       throw new Error(errorData.detail || 'Failed to fetch classes')
+  //     }
+
+  //     const data = await response.json()
+  //     setClasses(data)
+  //   } catch (error) {
+  //     console.error('Error', error)
+  //   }
+  // }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center space-x-3">
@@ -101,7 +132,7 @@ export function UserManagement() {
           <CardTitle>Registered Trainees ({trainees.length})</CardTitle>
             <button
               onClick={handleRefresh}
-              className='flex items-center gap-2 text-sm bg-black/80 text-gray-100 px-2 py-1 rounded-lg'
+              className='flex items-center gap-2 text-sm bg-black/80 text-gray-100 px-2 py-1 rounded-lg cursor-pointer'
             >
               <RefreshCcw size={12}/>
               Refresh List
@@ -120,6 +151,7 @@ export function UserManagement() {
                   <TableHead>Email</TableHead>
                   <TableHead>Phone</TableHead>
                   <TableHead>Department</TableHead>
+                  <TableHead>Class</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Enrolled</TableHead>
                   <TableHead>Progress</TableHead>
@@ -134,6 +166,9 @@ export function UserManagement() {
                     <TableCell>{trainee.email}</TableCell>
                     <TableCell>{trainee.phone || 'Not provided'}</TableCell>
                     <TableCell>{formatTraineeType(trainee.traineeType)}</TableCell>
+                    <TableCell>
+                      {trainee.class_name ? trainee.class_name : 'N/A'}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={trainee.role === 'trainee' ? 'secondary' : 'default'}>
                         {trainee.role}

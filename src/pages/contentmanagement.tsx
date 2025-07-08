@@ -54,7 +54,7 @@ export function ContentManagement() {
     requiredFor: [] as string[],
   });
   const [editingContent, setEditingContent] = useState<{ type: 'module' | 'lesson'; data: Module | Lesson } | null>(null);
-  const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
 
   // Fetch existing modules
@@ -65,7 +65,7 @@ export function ContentManagement() {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
-        const response = await fetch(`${api}/modules`, {
+        const response = await fetch(`${api}modules`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) {
@@ -105,7 +105,7 @@ export function ContentManagement() {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
         console.log(`Fetching lessons for module_id: ${lessonForm.module}`);
-        const response = await fetch(`${api}/modules/${lessonForm.module}/lessons`, {
+        const response = await fetch(`${api}modules/${lessonForm.module}/lessons`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) {

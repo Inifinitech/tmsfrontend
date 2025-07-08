@@ -11,7 +11,8 @@ interface User {
   role: string;
   phone?: string;
   traineeType?: string;
-  class_of?: string;
+  class_id?: string;
+  class_name: string;
   enrolledAt?: string;
   status: 'active' | 'disabled';
   is_admin: boolean;
@@ -22,7 +23,7 @@ interface AuthContextType {
   users: User[];
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (full_name: string, email: string, password: string, phone?: string, traineeType?: string, class_of?: string, role?: 'trainee' | 'admin' | 'super_admin') => Promise<void>;
+  signUp: (full_name: string, email: string, password: string, phone?: string, traineeType?: string, class_id?: string, role?: 'trainee' | 'admin' | 'super_admin') => Promise<void>;
   updateUserStatus: (userId: string, status: 'active' | 'disabled') => Promise<boolean>;
   deleteUser: (userId: string) => Promise<boolean>;
   refreshUserPage: () => Promise<void>;
@@ -65,13 +66,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || 'trainee',
         phone: userData.phone || '',
         traineeType: userData.trainee_type || '',
-        class_of: userData.class_of || '',
+        class_name: userData.class_name || '',
+        class_id: userData.class_id || '',
         enrolledAt: userData.enrolledAt || '',
         status: userData.status || 'active',
         is_admin: userData.is_admin || false,
       };
       setUser(mappedUser);
-      localStorage.setItem('cached_user', JSON.stringify(mappedUser)); // Cache user data
+      localStorage.setItem('cached_user', JSON.stringify(mappedUser));
 
       if (mappedUser.role === 'admin' || mappedUser.role === 'super_admin') {
         await fetchUsers(token);
@@ -109,7 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || 'trainee',
         phone: userData.phone || '',
         traineeType: userData.trainee_type || '',
-        class_of: userData.class_of || '',
+        class_id: userData.class_id || '',
+        class_name: userData.class_name || '',
         enrolledAt: userData.enrolledAt || '',
         status: userData.status || 'active',
         is_admin: userData.is_admin || false,
@@ -159,7 +162,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fetchedUser = await fetchUserDetails(access_token, false);
       if (fetchedUser) {
         router.push(fetchedUser.role === 'admin' || fetchedUser.role === 'super_admin' ? '/admin' : '/');
-        // toast.success('Welcome back!');
       } else {
         toast.error('Failed to fetch user details');
       }
@@ -170,9 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signUp = async (full_name: string, email: string, password: string, phone?: string, traineeType?: string, class_of?: string, role: 'trainee' | 'admin' | 'super_admin' = 'trainee') => {
+  const signUp = async (full_name: string, email: string, password: string, phone?: string, traineeType?: string, class_id?: string, role: 'trainee' | 'admin' | 'super_admin' = 'trainee') => {
     try {
-      const payload = { full_name, email, password, phone, class_of, trainee_type: traineeType, role };
+      const payload = { full_name, email, password, phone, class_id, trainee_type: traineeType, role };
       const response = await fetch(`${api}/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -215,7 +217,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const updatedUser = await response.json();
       setUsers(users.map(u => u.id === userId ? { ...u, status: updatedUser.status } : u));
-      // Update cached user if it's the current user
       if (user && user.id === userId) {
         const updatedCurrentUser = { ...user, status: updatedUser.status };
         setUser(updatedCurrentUser);
@@ -253,7 +254,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const token = localStorage.getItem('access_token')
     if (!token) return;
     await fetchUsers(token)
-
+    toast.success('List refreshed successfully!')
   }
 
   const logout = () => {

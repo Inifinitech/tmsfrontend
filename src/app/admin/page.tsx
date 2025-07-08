@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserManagement } from '@/pages/usermanagement';
 import { ContentManagement } from '@/pages/contentmanagement';
@@ -21,12 +21,14 @@ export default function AdminDashboard() {
     email: '',
     phone: '',
     traineeType: '',
-    class_of: '',
+    class_id: '',
     password: ''
   });
   const [activeTab, setActiveTab] = useState('enrollment');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [moduleCounts, setModuleCounts] = useState<{ [key: string]: number }>({});
+  const [classes, setClasses] = useState<{ id: number; class_id: string }[]>([])
+  const [newClassData, setNewClassData] = useState({class_id: ''})
   const [isLoadingModules, setIsLoadingModules] = useState(true);
   const router = useRouter();
   const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
@@ -43,7 +45,6 @@ export default function AdminDashboard() {
   const teamleaders_count = users.filter(user => user.traineeType === 'team_leader');
   const quality_assurance_count = users.filter(user => user.traineeType === 'quality_assurance');
 
-  // Fetch module counts for each trainee type
   useEffect(() => {
     const fetchModuleCounts = async () => {
       setIsLoadingModules(true);
@@ -86,6 +87,28 @@ export default function AdminDashboard() {
   }, [user, api]);
 
   useEffect(() => {
+    if (user && (user.role === 'admin' || user.role === 'super_admin')) {
+      handleFetchClasses();
+    }
+  }, [user])
+
+  const handleFetchClasses = async () => {
+    const token = localStorage.getItem('access_token')
+    try {
+      const response = await fetch(`${api}/classes/`, {
+      headers: {
+        "Content-type": "application/json",
+        "Authorization": `Bearer ${token}`
+      }
+    })
+    const data = await response.json()
+    setClasses(data)
+    } catch (error) {
+        console.error('Error', error)
+    }
+  }
+
+  useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
       router.push('/login');
     }
@@ -106,11 +129,11 @@ export default function AdminDashboard() {
         formData.password,
         formData.phone,
         formData.traineeType,
-        formData.class_of,
+        formData.class_id,
         'trainee'
       );
       toast.success("Trainee account created successfully.");
-      setFormData({ full_name: '', email: '', phone: '', class_of: '', traineeType: '', password: '' });
+      setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', password: '' });
     } catch (error: any) {
       console.error('HandleSubmit error:', error.message);
       if (error.message.includes('Email already registered')) {
@@ -244,6 +267,75 @@ export default function AdminDashboard() {
             <Card className='mb-4 md:mb-6'>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
+                  <School className="w-5 h-5" />
+                  <span>Create New Class</span>
+                </CardTitle>
+                <CardDescription>
+                  Define a new training class for organizing enrolled trainees.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newClassData.class_id.trim()) {
+                      toast.error("Class ID is required.");
+                      return;
+                    }
+
+                    const token = localStorage.getItem('access_token');
+                    if (!token) {
+                      toast.error("You're not authenticated.");
+                      return;
+                    }
+
+                    try {
+                      const response = await fetch(`${api}/classes/`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ class_id: newClassData.class_id.trim() }),
+                      });
+
+                      if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.detail || "Failed to create class.");
+                      }
+
+                      toast.success("Class created successfully!");
+                      setNewClassData({ class_id: ''});
+                      handleFetchClasses()                      
+                    } catch (err: any) {
+                      console.error(err);
+                      toast.error(err.message || "An error occurred.");
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="class_id">Class Name *</Label>
+                    <Input
+                      id="class_id"
+                      type="text"
+                      placeholder="e.g., 2025A, 2025-01"
+                      value={newClassData.class_id}
+                      onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? "Creating Class..." : "Create Class"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card className='mb-4 md:mb-6'>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
                   <UserPlus className="w-5 h-5" />
                   <span>Enroll New Trainee</span>
                 </CardTitle>
@@ -298,6 +390,8 @@ export default function AdminDashboard() {
                         required
                       />
                     </div>
+
+                    <div className=''>
                     <div className="space-y-2">
                       <Label htmlFor="traineeType">Department/Role *</Label>
                       <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
@@ -314,6 +408,27 @@ export default function AdminDashboard() {
                       </Select>
                     </div>
                   </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="class_id">Assign Class *</Label>
+                    <Select
+                      value={formData.class_id}
+                      onValueChange={(value) => setFormData({ ...formData, class_id: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select class" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {classes.map((cls) => (
+                          <SelectItem key={cls.id} value={String(cls.id)}>
+                            {cls.class_id}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  </div>
+
 
                   <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
                     <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Training Path Assignment</h4>
