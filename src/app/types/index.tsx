@@ -44,3 +44,36 @@ export interface LMSState {
   progress: Progress[];
   currentLesson: Lesson | null;
 }
+
+interface Question {
+  id: string;
+  question: string;
+  type: string;
+  marks: string;
+  answerFormat: 'sentence' | 'point';
+}
+
+interface ExamForm {
+  title: string;
+  duration: string;
+  date: string;
+  passingMarks: string;
+  assignTo: string[];
+  questions: Question[];
+}
+
+interface Class {
+  id: string;
+  name: string;
+  status: string;
+}
+
+interface Exam {
+  id: string;
+  title: string;
+  duration: number;
+  date: string;
+  passing_marks: number;
+  assign_to: string[];
+  total_questions: number;
+}

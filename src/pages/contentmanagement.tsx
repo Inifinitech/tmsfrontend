@@ -65,7 +65,7 @@ export function ContentManagement() {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
-        const response = await fetch(`${api}modules`, {
+        const response = await fetch(`${api}/modules`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) {
@@ -105,7 +105,7 @@ export function ContentManagement() {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
         console.log(`Fetching lessons for module_id: ${lessonForm.module}`);
-        const response = await fetch(`${api}modules/${lessonForm.module}/lessons`, {
+        const response = await fetch(`${api}/modules/${lessonForm.module}/lessons`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) {
@@ -313,7 +313,7 @@ export function ContentManagement() {
               {[
                 { id: 'materials', label: 'Training Materials', icon: Upload },
                 { id: 'editor', label: 'Content Editor', icon: Edit },
-                { id: 'paths', label: 'Learning Paths', icon: Target },
+                // { id: 'paths', label: 'Learning Paths', icon: Target },
                 // { id: 'schedule', label: 'Assignments', icon: Calendar },
               ].map((tab) => (
                 <button
@@ -598,7 +598,7 @@ export function ContentManagement() {
             </div>
           )}
 
-          {/* Learning Paths Tab */}
+          {/* Learning Paths Tab
           {activeSubTab === 'paths' && (
             <div className="space-y-6">
               <Card>
@@ -638,7 +638,7 @@ export function ContentManagement() {
                 </CardContent>
               </Card>
             </div>
-          )}
+          )} */}
 
           {/* Assignments Tab */}
           {/* {activeSubTab === 'schedule' && (

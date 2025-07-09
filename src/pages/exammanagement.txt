@@ -1,0 +1,480 @@
+import { useState } from 'react';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Plus, FileText, Users, CheckCircle, GraduationCap, Edit, AlertCircle } from 'lucide-react';
+import { v4 as uuidv4 } from 'uuid';
+
+export function ExamManagement({ classes, toast }) {
+  const [examForm, setExamForm] = useState({
+    title: '',
+    duration: '',
+    date: '',
+    passingMarks: '',
+    individualMarks: '',
+    groupMarks: '',
+    assignTo: [],
+    questions: []
+  });
+
+  const [activeExamSubTab, setActiveExamSubTab] = useState('create');
+  const [currentQuestion, setCurrentQuestion] = useState({
+    id: '',
+    question: '',
+    type: 'essay',
+    marks: '',
+    answerFormat: 'sentence'
+  });
+
+  const addQuestion = () => {
+    setExamForm({
+      ...examForm,
+      questions: [...examForm.questions, { ...currentQuestion, id: uuidv4() }]
+    });
+    setCurrentQuestion({
+      id: '',
+      question: '',
+      type: 'essay',
+      marks: '',
+      answerFormat: 'sentence'
+    });
+  };
+
+  const handleSubmitExam = () => {
+    if (!examForm.title || !examForm.duration || !examForm.date || !examForm.passingMarks || !examForm.individualMarks || !examForm.groupMarks || !examForm.assignTo.length) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      title: "Success!",
+      description: "Exam created and assigned to selected classes.",
+    });
+    setExamForm({
+      title: '',
+      duration: '',
+      date: '',
+      passingMarks: '',
+      individualMarks: '',
+      groupMarks: '',
+      assignTo: [],
+      questions: []
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-gray-200 dark:border-gray-700">
+        <nav className="-mb-px flex space-x-6">
+          {[
+            { id: 'create', label: 'Create Exam', icon: Plus },
+            { id: 'manage', label: 'Manage Exams', icon: FileText },
+            { id: 'submissions', label: 'Submissions', icon: Users },
+            { id: 'grading', label: 'Grading', icon: CheckCircle }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveExamSubTab(tab.id)}
+              className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center space-x-2 ${
+                activeExamSubTab === tab.id
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <tab.icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {activeExamSubTab === 'create' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <GraduationCap className="w-5 h-5" />
+              <span>Create New Exam</span>
+            </CardTitle>
+            <CardDescription>Design and configure exam parameters</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="examTitle">Exam Title *</Label>
+                <Input
+                  id="examTitle"
+                  value={examForm.title}
+                  onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
+                  placeholder="e.g., Loan Processing Assessment"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="duration">Duration (minutes) *</Label>
+                <Input
+                  id="duration"
+                  type="number"
+                  value={examForm.duration}
+                  onChange={(e) => setExamForm({ ...examForm, duration: e.target.value })}
+                  placeholder="60"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="date">Date *</Label>
+                <Input
+                  id="date"
+                  type="datetime-local"
+                  value={examForm.date}
+                  onChange={(e) => setExamForm({ ...examForm, date: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="passingMarks">Passing Marks *</Label>
+                <Input
+                  id="passingMarks"
+                  type="number"
+                  value={examForm.passingMarks}
+                  onChange={(e) => setExamForm({ ...examForm, passingMarks: e.target.value })}
+                  placeholder="70"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="individualMarks">Individual Marks *</Label>
+                <Input
+                  id="individualMarks"
+                  type="number"
+                  value={examForm.individualMarks}
+                  onChange={(e) => setExamForm({ ...examForm, individualMarks: e.target.value })}
+                  placeholder="50"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="groupMarks">Group/Class Marks *</Label>
+                <Input
+                  id="groupMarks"
+                  type="number"
+                  value={examForm.groupMarks}
+                  onChange={(e) => setExamForm({ ...examForm, groupMarks: e.target.value })}
+                  placeholder="50"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Assign To Classes *</Label>
+              <div className="flex flex-wrap gap-2">
+                {classes.map((classItem) => (
+                  <Badge
+                    key={classItem}
+                    variant={examForm.assignTo.includes(classItem) ? "default" : "outline"}
+                    className="cursor-pointer"
+                    onClick={() => {
+                      const updated = examForm.assignTo.includes(classItem)
+                        ? examForm.assignTo.filter(c => c !== classItem)
+                        : [...examForm.assignTo, classItem];
+                      setExamForm({ ...examForm, assignTo: updated });
+                    }}
+                  >
+                    {classItem.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <h4 className="font-medium">Add Question</h4>
+              <div className="space-y-2">
+                <Label htmlFor="questionText">Question Text *</Label>
+                <Textarea
+                  id="questionText"
+                  value={currentQuestion.question}
+                  onChange={(e) => setCurrentQuestion({ ...currentQuestion, question: e.target.value })}
+                  placeholder="Enter question..."
+                  rows={2}
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="answerFormat">Answer Format *</Label>
+                  <Select
+                    value={currentQuestion.answerFormat}
+                    onValueChange={(value) => setCurrentQuestion({ ...currentQuestion, answerFormat: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select answer format" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sentence">Sentence</SelectItem>
+                      <SelectItem value="point">Point Form</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="questionMarks">Marks *</Label>
+                  <Input
+                    id="questionMarks"
+                    type="number"
+                    value={currentQuestion.marks}
+                    onChange={(e) => setCurrentQuestion({ ...currentQuestion, marks: e.target.value })}
+                    placeholder="5"
+                  />
+                </div>
+              </div>
+              <Button onClick={addQuestion}>Add Question</Button>
+            </div>
+
+            <div className="flex space-x-2">
+              <Button onClick={handleSubmitExam} className="flex-1">
+                Create & Assign Exam
+              </Button>
+              <Button variant="outline">Save as Draft</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeExamSubTab === 'manage' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Active Exams</CardTitle>
+            <CardDescription>Monitor and manage assigned exams</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[
+                {
+                  id: 1,
+                  title: "Loan Processing Fundamentals",
+                  duration: "60 min",
+                  individualMarks: 50,
+                  groupMarks: 50,
+                  submissions: 8,
+                  totalAssigned: 12,
+                  date: "2024-12-30",
+                  status: "Active"
+                },
+                {
+                  id: 2,
+                  title: "Customer Service Excellence",
+                  duration: "45 min",
+                  individualMarks: 40,
+                  groupMarks: 35,
+                  submissions: 5,
+                  totalAssigned: 8,
+                  date: "2025-01-05",
+                  status: "Active"
+                },
+                {
+                  id: 3,
+                  title: "Compliance Assessment",
+                  duration: "90 min",
+                  individualMarks: 60,
+                  groupMarks: 60,
+                  submissions: 3,
+                  totalAssigned: 6,
+                  date: "2025-01-10",
+                  status: "Draft"
+                }
+              ].map((exam) => (
+                <div key={exam.id} className="border rounded-lg p-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h4 className="font-semibold">{exam.title}</h4>
+                        <Badge variant={exam.status === 'Active' ? 'default' : 'secondary'}>
+                          {exam.status}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-600">
+                        <span>Duration: {exam.duration}</span>
+                        <span>Individual Marks: {exam.individualMarks}</span>
+                        <span>Group Marks: {exam.groupMarks}</span>
+                        <span>Date: {exam.date}</span>
+                      </div>
+                      <div className="mt-2 flex items-center space-x-4 text-sm">
+                        <span className="flex items-center space-x-1">
+                          <Users className="w-4 h-4" />
+                          <span>{exam.submissions}/{exam.totalAssigned} submitted</span>
+                        </span>
+                        <div className="w-32 bg-gray-200 rounded-full h-2">
+                          <div
+                            className="bg-blue-500 h-2 rounded-full"
+                            style={{ width: `${(exam.submissions / exam.totalAssigned) * 100}%` }}
+                          ></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex space-x-2 ml-4">
+                      <Button size="sm" variant="outline">
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button size="sm" variant="outline">View Results</Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeExamSubTab === 'submissions' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Exam Submissions</CardTitle>
+            <CardDescription>Review and manage trainee submissions</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[
+                {
+                  studentName: "John Doe",
+                  examTitle: "Loan Processing Fundamentals",
+                  submittedAt: "2024-12-25 14:30",
+                  status: "Submitted",
+                  autoGrade: null,
+                  needsReview: true,
+                  answers: [
+                    { id: 'q1', question: 'What is a loan?', answer: 'A loan is money borrowed...', type: 'essay', answerFormat: 'sentence', marks: 10, awardedMarks: null },
+                    { id: 'q2', question: 'List loan types.', answer: '- Personal\n- Mortgage\n- Auto', type: 'essay', answerFormat: 'point', marks: 5, awardedMarks: null }
+                  ]
+                }
+              ].map((submission, index) => (
+                <div key={index} className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center space-x-3 mb-2">
+                        <h4 className="font-medium">{submission.studentName}</h4>
+                        <Badge
+                          variant={
+                            submission.status === 'Graded' ? 'default' :
+                            submission.status === 'Needs Review' ? 'destructive' : 'secondary'
+                          }
+                        >
+                          {submission.status}
+                        </Badge>
+                      </div>
+                      <p className="text-sm text-gray-600 mb-1">{submission.examTitle}</p>
+                      <div className="flex items-center space-x-4 text-sm text-gray-500">
+                        <span>Submitted: {submission.submittedAt}</span>
+                        <span>Score: {submission.autoGrade || 'Pending'}/100</span>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="outline">Grade</Button>
+                  </div>
+                  <div className="space-y-4">
+                    {submission.answers.map((answer) => (
+                      <div key={answer.id} className="border p-3 rounded">
+                        <p className="font-medium">{answer.question}</p>
+                        <p className="text-sm text-gray-600">Format: {answer.answerFormat}</p>
+                        <Textarea
+                          value={answer.answer}
+                          readOnly
+                          rows={answer.answerFormat === 'point' ? 4 : 2}
+                          className="mt-2"
+                        />
+                        <div className="mt-2">
+                          <Label htmlFor={`marks-${answer.id}`}>Awarded Marks</Label>
+                          <Input
+                            id={`marks-${answer.id}`}
+                            type="number"
+                            defaultValue={answer.awardedMarks || ''}
+                            className="w-20"
+                            max={answer.marks}
+                          />
+                          <span className="text-sm text-gray-500">/ {answer.marks}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeExamSubTab === 'grading' && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Grading Center</CardTitle>
+            <CardDescription>Review and finalize exam grades</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+                  <div className="text-2xl font-bold text-blue-600">24</div>
+                  <div className="text-sm text-blue-700">Total Submissions</div>
+                </div>
+                <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
+                  <div className="text-2xl font-bold text-orange-600">24</div>
+                  <div className="text-sm text-orange-700">Needs Review</div>
+                </div>
+                <div className="bg-purple-50 dark:bg-purple-950/20 p-4 rounded-lg">
+                  <div className="text-2xl font-bold text-purple-600">78%</div>
+                  <div className="text-sm text-purple-700">Avg Score</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <h4 className="font-medium mb-3">Grade Distribution</h4>
+                  <div className="space-y-2">
+                    {[
+                      { grade: 'A (90-100)', count: 6, percentage: 25 },
+                      { grade: 'B (80-89)', count: 8, percentage: 33 },
+                      { grade: 'C (70-79)', count: 7, percentage: 29 },
+                      { grade: 'D (60-69)', count: 2, percentage: 8 },
+                      { grade: 'F (Below 60)', count: 1, percentage: 4 }
+                    ].map((item, index) => (
+                      <div key={index} className="flex items-center justify-between">
+                        <span className="text-sm">{item.grade}</span>
+                        <div className="flex items-center space-x-2">
+                          <div className="w-20 bg-gray-200 rounded-full h-2">
+                            <div
+                              className="bg-blue-500 h-2 rounded-full"
+                              style={{ width: `${item.percentage}%` }}
+                            ></div>
+                          </div>
+                          <span className="text-sm w-8">{item.count}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-medium mb-3">Quick Actions</h4>
+                  <div className="space-y-2">
+                    <Button variant="outline" className="w-full justify-start">
+                      <Edit className="w-4 h-4 mr-2" />
+                      Review Essay Questions
+                    </Button>
+                    <Button variant="outline" className="w-full justify-start">
+                      <FileText className="w-4 h-4 mr-2" />
+                      Export Grade Report
+                    </Button>
+                    <Button className="w-full justify-start">
+                      <Users className="w-4 h-4 mr-2" />
+                      Publish Final Grades
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

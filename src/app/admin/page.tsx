@@ -9,10 +9,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { UserManagement } from '@/pages/usermanagement';
 import { ContentManagement } from '@/pages/contentmanagement';
+import { ExamManagement } from '@/pages/exammanagement';
 
 export default function AdminDashboard() {
   const { signUp, users, user } = useAuth();
@@ -196,6 +197,17 @@ export default function AdminDashboard() {
             >
               <Cog className="w-4 h-4 inline mr-2"/>
               Content Management
+            </button>
+                        <button
+              onClick={() => setActiveTab('exams')}
+              className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'exams'
+                  ? 'border-blue-500 text-blue-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              <GraduationCap className="w-4 h-4 inline mr-2"/>
+              Exam Management
             </button>
           </nav>
         </div>
@@ -478,6 +490,7 @@ export default function AdminDashboard() {
      
         {activeTab === 'users' && <UserManagement />}
         {activeTab === 'content' && <ContentManagement />}
+        {activeTab === 'exams' && <ExamManagement />}
       </div> 
     </div>
   );
