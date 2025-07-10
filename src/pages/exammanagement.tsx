@@ -32,8 +32,9 @@ interface ExamForm {
 
 interface Class {
   id: string;
-  name: string;
+  class_id: string;
   status: string;
+  created_at: string;
 }
 
 interface Exam {
@@ -112,9 +113,20 @@ export function ExamManagement() {
       }
 
       const data = await response.json();
-      console.log('Fetched classes:', data); // Debug API response
-      const validClasses = data.filter((cls: Class) => cls.id && cls.name && typeof cls.name === 'string');
+      console.log('Fetched classes (raw):', data);
+      const validClasses = data
+        .map((cls: Class) => ({
+          ...cls,
+          class_id: cls.class_id && typeof cls.class_id === 'string' ? cls.class_id : `Unnamed_${cls.id || 'unknown'}`,
+          status: cls.status || 'unknown',
+          created_at: cls.created_at || ''
+        }))
+        .filter((cls: Class) => cls.id && cls.status === 'active');
+      console.log('Filtered classes:', validClasses);
       setClasses(validClasses);
+      if (validClasses.length === 0) {
+        toast.warn('No valid classes found after filtering');
+      }
     } catch (error) {
       console.error('Error fetching classes:', error);
       toast.error('Failed to fetch classes');
@@ -169,66 +181,88 @@ export function ExamManagement() {
   };
 
   const handleCreateExam = async () => {
-    if (!examForm.title || !examForm.duration || !examForm.date || !examForm.passingMarks || !examForm.assignTo.length || !examForm.questions.length) {
-      toast.error('Please fill in all required fields and add at least one question');
-      return;
-    }
+  if (
+    !examForm.title ||
+    !examForm.duration ||
+    !examForm.date ||
+    !examForm.passingMarks ||
+    !examForm.assignTo.length ||
+    !examForm.questions.length
+  ) {
+    toast.error('Please fill in all required fields and add at least one question');
+    return;
+  }
 
-    setLoading(true);
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      toast.error('No authentication token found');
-      setLoading(false);
-      return;
-    }
+  setLoading(true);
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    toast.error('No authentication token found');
+    setLoading(false);
+    return;
+  }
 
-    try {
-      const response = await fetch(`${api}/exams/`, {
-        method: 'POST',
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          title: examForm.title,
-          duration: parseInt(examForm.duration),
-          date: examForm.date,
-          passing_marks: parseInt(examForm.passingMarks),
-          assign_to: examForm.assignTo,
-          questions: examForm.questions.map(q => ({
-            id: q.id,
-            question: q.question,
-            type: q.type,
-            marks: parseInt(q.marks),
-            answer_format: q.answerFormat
-          }))
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to create exam');
-      }
-
-      toast.success('Exam created and assigned to selected classes');
-      setExamForm({
-        title: '',
-        duration: '',
-        date: '',
-        passingMarks: '',
-        assignTo: [],
-        questions: []
-      });
-      if (activeExamSubTab === 'manage') {
-        handleFetchExams();
-      }
-    } catch (error) {
-      console.error('Error creating exam:', error);
-      toast.error('Failed to create exam');
-    } finally {
-      setLoading(false);
-    }
+  const payload = {
+    title: examForm.title,
+    duration: parseInt(examForm.duration),
+    date: new Date(examForm.date).toISOString(),
+    passing_marks: parseInt(examForm.passingMarks),
+    assign_to: examForm.assignTo,
+    questions: examForm.questions.map((q) => ({
+      id: q.id,
+      question: q.question,
+      type: q.type,
+      marks: parseInt(q.marks),
+      answer_format: q.answerFormat.toLowerCase()
+    }))
   };
+
+  console.log("Payload being sent:", payload);
+
+  try {
+    const response = await fetch(`${api}/exams/`, {
+      method: 'POST',
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error("FastAPI validation error:", errorData);
+
+      if (errorData?.detail) {
+        toast.error(`Error: ${errorData.detail}`);
+      } else if (Array.isArray(errorData)) {
+        toast.error(`Validation Error: ${errorData[0].msg}`);
+      } else {
+        toast.error('Failed to create exam');
+      }
+      return;
+    }
+
+    toast.success('Exam created and assigned to selected classes');
+    setExamForm({
+      title: '',
+      duration: '',
+      date: '',
+      passingMarks: '',
+      assignTo: [],
+      questions: []
+    });
+
+    if (activeExamSubTab === 'manage') {
+      handleFetchExams();
+    }
+  } catch (error) {
+    console.error('Error creating exam (network or JSON):', error);
+    toast.error('Unexpected error creating exam');
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="space-y-6">
@@ -328,9 +362,7 @@ export function ExamManagement() {
                       setExamForm({ ...examForm, assignTo: updated });
                     }}
                   >
-                    {classItem.name
-                      ? classItem.name.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())
-                      : 'Unnamed Class'}
+                    {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                   </Badge>
                 ))}
               </div>
