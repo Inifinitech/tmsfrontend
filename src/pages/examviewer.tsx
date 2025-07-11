@@ -1,0 +1,165 @@
+"use client"
+
+import { useState, useEffect } from 'react';
+import { useLMS } from '@/app/context/lmscontext';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { toast } from 'react-hot-toast';
+import { Clock, BookOpen } from 'lucide-react';
+
+interface Question {
+  id: string;
+  question: string;
+  type: string;
+  answer_format: string;
+  marks: number;
+}
+
+interface Answer {
+  question_id: string;
+  answer_text: string;
+}
+
+export function ExamViewer() {
+  const { currentExam, setCurrentExam } = useLMS();
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [loading, setLoading] = useState(false);
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+
+  useEffect(() => {
+    if (currentExam) {
+
+      const fetchQuestions = async () => {
+        try {
+          setLoading(true);
+          const token = localStorage.getItem('access_token');
+          const response = await fetch(`${api}/exams/${currentExam.id}/questions`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await response.json();
+          setQuestions(data);
+          setAnswers(data.map((q: Question) => ({ question_id: q.id, answer_text: '' })));
+        } catch (error) {
+          console.error('Error fetching questions:', error);
+          toast.error('Failed to load exam questions');
+        } finally {
+          setLoading(false);
+        }
+      };
+      fetchQuestions();
+    }
+  }, [currentExam]);
+
+  const handleAnswerChange = (questionId: string, answer: string) => {
+    setAnswers((prev) =>
+      prev.map((ans) => (ans.question_id === questionId ? { ...ans, answer_text: answer } : ans))
+    );
+  };
+
+  const handleSubmit = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${api}/submissions/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          exam_id: currentExam?.id,
+          submitted_at: new Date().toISOString(),
+          answers,
+        }),
+      });
+      if (response.ok) {
+        toast.success('Exam submitted successfully!');
+        setCurrentExam(null);
+      } else {
+        throw new Error('Submission failed');
+      }
+    } catch (error) {
+      console.error('Error submitting exam:', error);
+      toast.error('Failed to submit exam');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!currentExam) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="text-center max-w-md mx-auto p-8">
+          <BookOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+            No Exam Selected
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            Select an exam from the sidebar to start.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 bg-white dark:bg-gray-900">
+      <div className="w-full lg:pl-4">
+        <div className="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-0 z-10">
+          <div className="px-6 py-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
+                  <Clock className="w-4 h-4" />
+                  <span>{currentExam.duration} min</span>
+                </div>
+              </div>
+              <Button onClick={() => setCurrentExam(null)} variant="outline" size="sm">
+                Back to Lessons
+              </Button>
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+              {currentExam.title}
+            </h1>
+          </div>
+        </div>
+
+        <div className="px-6 py-8">
+          {loading ? (
+            <p>Loading questions...</p>
+          ) : questions.length === 0 ? (
+            <p className="text-gray-600">No questions available for this exam.</p>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Questions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {questions.map((question, index) => (
+                  <div key={question.id} className="mb-6">
+                    <p className="font-semibold">{index + 1}. {question.question}</p>
+                    <p className="text-sm text-gray-500">Type: {question.type} | Marks: {question.marks}</p>
+                    {question.type === 'text' ? (
+                      <textarea
+                        className="w-full p-2 border rounded mt-2"
+                        placeholder="Enter your answer..."
+                        value={answers.find((ans) => ans.question_id === question.id)?.answer_text || ''}
+                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                      />
+                    ) : (
+                      <p className="text-sm text-gray-500">Answer format: {question.answer_format}</p>
+                    )}
+                  </div>
+                ))}
+                <Button onClick={handleSubmit} disabled={loading}>
+                  {loading ? 'Submitting...' : 'Submit Exam'}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
