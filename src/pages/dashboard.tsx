@@ -5,10 +5,13 @@ import { Sidebar } from '@/components/sidebar';
 import { LessonViewer } from './lessonviewer';
 import { Button } from '@/components/ui/button';
 import { Menu } from 'lucide-react';
+import { useLMS } from '@/app/context/lmscontext';
+import { ExamViewer } from './examviewer';
 
 
 export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { currentExam } = useLMS()
 
   return (
     <div className="flex min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -31,7 +34,7 @@ export default function Dashboard() {
           </Button>
         </div>
         
-        <LessonViewer />
+        {currentExam ? <ExamViewer /> : <LessonViewer />}
 
       </div>
     </div>

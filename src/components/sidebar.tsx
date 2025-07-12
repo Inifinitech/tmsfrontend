@@ -193,7 +193,7 @@ import { useAuth } from '@/app/context/auth';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Book, CheckCircle, Clock, X, User, LogOut, Settings } from 'lucide-react';
+import { Book, CheckCircle, Clock, X, User, LogOut, Settings, GraduationCap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
@@ -289,22 +289,20 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
             </div>
           </div>
 
-          {/* Navigation */}
           <ScrollArea className="flex-1 px-4 py-4 overflow-y-auto">
             <div className="space-y-6">
-              {/* Take Exam Button for Trainees */}
               {userExams.length > 0 && user.role !== 'admin' && user.role !== 'super_admin' && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Available Exams</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Current Exams</h3>
                   {userExams.map((exam) => (
                     <Button
                       key={exam.id}
                       onClick={() => setCurrentExam ? setCurrentExam(exam) : null}
-                      className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      className="w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                     >
                       <div className="flex items-center space-x-3">
                         <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
-                          <Book className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                          <GraduationCap className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
@@ -320,11 +318,7 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                 </div>
               )}
 
-              {/* Modules */}
-              {modules.length === 0 ? (
-                <p className="text-gray-500 dark:text-gray-400">No modules available</p>
-              ) : (
-                modules.map((module) => (
+              {modules.map((module) => (
                   <div key={module.id} className="space-y-3">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
@@ -373,12 +367,11 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                       })}
                     </div>
                   </div>
-                ))
+                )
               )}
             </div>
           </ScrollArea>
 
-          {/* Buttons */}
           <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
             {(user?.role === 'admin' || user?.role === 'super_admin') && (
               <Link href="/admin">
