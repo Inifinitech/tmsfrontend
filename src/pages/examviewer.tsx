@@ -136,27 +136,56 @@ export function ExamViewer() {
                 <CardTitle>Questions</CardTitle>
               </CardHeader>
               <CardContent>
-                {questions.map((question, index) => (
-                  <div key={question.id} className="mb-6">
-                    <p className="font-semibold">{index + 1}. {question.question}</p>
-                    <p className="text-sm text-gray-500">Type: {question.type} | Marks: {question.marks}</p>
-                    {question.type === 'text' ? (
-                      <textarea
-                        className="w-full p-2 border rounded mt-2"
-                        placeholder="Enter your answer..."
-                        value={answers.find((ans) => ans.question_id === question.id)?.answer_text || ''}
-                        onChange={(e) => handleAnswerChange(question.id, e.target.value)}
-                      />
-                    ) : (
-                      <p className="text-sm text-gray-500">Answer format: {question.answer_format}</p>
-                    )}
-                  </div>
-                ))}
+                {questions.map((question, index) => {
+                  const answer = answers.find((ans) => ans.question_id === question.id);
+
+                  return (
+                    <div key={question.id} className="mb-6">
+                      <p className="font-semibold text-lg">
+                        {index + 1}. {question.question}
+                      </p>
+                      <p className="text-sm text-gray-500 mb-2">-- {question.marks} marks</p>
+
+                      {question.answer_format === 'point' ? (
+                        // Render one line per mark
+                        <div className="space-y-2">
+                          {Array.from({ length: question.marks }).map((_, i) => (
+                            <input
+                              key={i}
+                              type="text"
+                              className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md dark:bg-gray-800 dark:text-white"
+                              placeholder={`Point ${i + 1}`}
+                              value={
+                                (answer?.answer_text.split('\n')[i] || '')
+                              }
+                              onChange={(e) => {
+                                const updatedPoints = [...(answer?.answer_text.split('\n') || [])];
+                                updatedPoints[i] = e.target.value;
+                                handleAnswerChange(question.id, updatedPoints.join('\n'));
+                              }}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+
+                        <textarea
+                          className="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md focus:outline-none focus:ring focus:ring-blue-300 dark:bg-gray-800 dark:text-white"
+                          rows={4}
+                          placeholder="Type your answer here..."
+                          value={answer?.answer_text || ''}
+                          onChange={(e) => handleAnswerChange(question.id, e.target.value)}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+
                 <Button onClick={handleSubmit} disabled={loading}>
                   {loading ? 'Submitting...' : 'Submit Exam'}
                 </Button>
               </CardContent>
-            </Card>
+        </Card>
+
           )}
         </div>
       </div>
