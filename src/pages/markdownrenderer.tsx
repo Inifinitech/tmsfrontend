@@ -2,21 +2,40 @@ import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 
 interface MarkdownRendererProps {
   content: string;
 }
+
+const IframeComponent = ({ src, title }: { src?: string; title?: string }) => {
+  if (!src) return null;
+
+  return (
+    <div className="w-full aspect-video my-6">
+      <iframe
+        src={src}
+        title={title || 'Embedded content'}
+        frameBorder="0"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+        className="w-full h-full rounded shadow-lg"
+      />
+    </div>
+  );
+};
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   return (
     <div className="prose prose-gray dark:prose-invert max-w-none">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw]}
         components={{
           code({ node, className, children, ...props }: any) {
             const match = /language-(\w+)/.exec(className || '');
             const isInline = !match;
-            
+
             return !isInline ? (
               <SyntaxHighlighter
                 style={oneDark as any}
@@ -57,7 +76,17 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           },
           ol({ children }) {
             return <ol className="list-decimal list-inside text-gray-600 dark:text-gray-300 mb-4 space-y-1">{children}</ol>;
-          }
+          },
+          img({ src, alt }) {
+            return (
+              <img
+                src={src || ''}
+                alt={alt || ''}
+                className="max-w-full h-auto rounded-md my-4 object-contain shadow"
+              />
+            );
+          },
+          iframe: IframeComponent
         }}
       >
         {content}

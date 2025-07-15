@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
 import { Upload, Edit, Plus, Calendar, Clock, BookOpen, Target } from 'lucide-react';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
 import { EditContentForm } from './editcontentform';
 
 interface Lesson {
@@ -40,6 +42,8 @@ export function ContentManagement() {
   const [activeSubTab, setActiveSubTab] = useState('materials');
   const [existingMaterials, setExistingMaterials] = useState<Module[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [loadingMaterials, setLoadingMaterials] = useState(false)
+  const [loadingLessons, setLoadingLessons] = useState(false)
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
@@ -57,11 +61,12 @@ export function ContentManagement() {
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
 
-  // Fetch existing modules
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) return;
 
     const fetchModules = async () => {
+
+      setLoadingMaterials(true)
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
@@ -81,19 +86,19 @@ export function ContentManagement() {
       } catch (error) {
         console.error('Fetch modules error:', error);
         toast.error('Failed to load modules');
+      } finally {
+        setLoadingMaterials(false)
       }
     };
     fetchModules();
   }, [user, api]);
 
-  // Set default module when switching to Content Editor tab
   useEffect(() => {
     if (activeSubTab === 'editor' && existingMaterials.length > 0 && !lessonForm.module) {
       setLessonForm((prev) => ({ ...prev, module: existingMaterials[0].id }));
     }
   }, [activeSubTab, existingMaterials]);
 
-  // Fetch lessons for the selected module
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin') || !lessonForm.module) {
       setLessons([]);
@@ -101,6 +106,8 @@ export function ContentManagement() {
     }
 
     const fetchLessons = async () => {
+      
+      setLoadingLessons(true)
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
@@ -121,6 +128,8 @@ export function ContentManagement() {
       } catch (error) {
         console.error('Fetch lessons error:', error);
         toast.error('Failed to load lessons');
+      } finally {
+        setLoadingLessons(false)
       }
     };
     fetchLessons();
@@ -421,7 +430,9 @@ export function ContentManagement() {
                   <CardDescription>Manage your uploaded content</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {existingMaterials.length === 0 ? (
+                  {loadingMaterials ? (
+                    <ExistingMaterialsTabSkeleton />
+                  ) : existingMaterials.length === 0 ? (
                     <p className="text-gray-500">No modules available.</p>
                   ) : (
                     <div className="space-y-4">
@@ -557,7 +568,9 @@ export function ContentManagement() {
                   <CardDescription>Manage lessons for selected module</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {existingMaterials.length === 0 ? (
+                  {loadingLessons ? (
+                    <ExistingLessonsTabSkeleton />
+                  ) : existingMaterials.length === 0 ? (
                     <p className="text-gray-500">No modules available. Create a module first.</p>
                   ) : lessonForm.module ? (
                     <div className="space-y-4">
@@ -722,4 +735,70 @@ export function ContentManagement() {
       )}
     </div>
   );
+}
+
+function ExistingMaterialsTabSkeleton() {
+  return (
+      <CardContent>
+        <div className="space-y-4">
+          {[...Array(4)].map((_, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between p-2 border rounded-lg"
+            >
+              <div className="flex items-center space-x-4">
+                <BookOpen className='text-blue-500' width={32} height={32} />
+
+                <div className="space-y-2">
+                  <Skeleton width={192} height={16} />
+                  <div className="flex items-center space-x-4">
+                    <Skeleton width={80} height={12} />
+                    <Skeleton width={4} height={4} borderRadius={9999} />
+                    <Skeleton width={128} height={12} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Skeleton width={64} height={24} borderRadius={12} />
+                <Skeleton width={32} height={32} borderRadius={6} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+  )
+}
+
+function ExistingLessonsTabSkeleton() {
+  return (
+      <CardContent>
+        <div className="space-y-4">
+          {[...Array(4)].map((_, idx) => (
+            <div
+              key={idx}
+              className="flex items-center justify-between p-2 border rounded-lg"
+            >
+              <div className="flex items-center space-x-4">
+                <BookOpen className='text-blue-500' width={32} height={32} />
+
+                <div className="space-y-2">
+                  <Skeleton width={192} height={16} />
+                  <div className="flex items-center space-x-4">
+                    <Skeleton width={80} height={12} />
+                    <Skeleton width={4} height={4} borderRadius={9999} />
+                    <Skeleton width={128} height={12} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Skeleton width={64} height={24} borderRadius={12} />
+                <Skeleton width={32} height={32} borderRadius={6} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+  )
 }

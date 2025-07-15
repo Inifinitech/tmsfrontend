@@ -96,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const fetchUsers = async (token: string): Promise<void> => {
+    setLoading(true)
     try {
       const response = await fetch(`${api}/auth/users`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -120,6 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error fetching users:', error);
       toast.error('Failed to load user list');
+    } finally {
+      setLoading(false)
     }
   };
 
@@ -173,6 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp = async (full_name: string, email: string, password: string, phone?: string, traineeType?: string, class_id?: string, role: 'trainee' | 'admin' | 'super_admin' = 'trainee') => {
+    setLoading(true)
     try {
       const payload = { full_name, email, password, phone, class_id, trainee_type: traineeType, role };
       const response = await fetch(`${api}/auth/signup`, {
@@ -197,10 +201,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Sign-up error:', error);
       toast.error(error.message || 'Sign-up failed');
       throw error;
+    } finally {
+      setLoading(false)
     }
   };
 
   const updateUserStatus = async (userId: string, status: 'active' | 'disabled') => {
+    setLoading(true)
     try {
       const token = localStorage.getItem('access_token');
       if (!token) throw new Error('No token found');
@@ -227,6 +234,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Update status error:', error);
       toast.error('Failed to update user status');
       return false;
+    } finally {
+      setLoading(false)
     }
   };
 

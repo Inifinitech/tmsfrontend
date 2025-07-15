@@ -15,6 +15,7 @@ import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
+import { minify } from 'next/dist/build/swc/generated-native';
 
 interface Question {
   id: string;
@@ -118,6 +119,8 @@ export function ExamManagement() {
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [gradingSubmission, setGradingSubmission] = useState<Submission | null>(null);
   const [gradingStats, setGradingStats] = useState<GradingStats | null>(null)
+  const [loadingManageTab, setLoadingManageTab] = useState(false)
+  const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false)
   const [loadingGradeTab, setLoadingGradeTab] = useState(false)
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
@@ -231,6 +234,7 @@ export function ExamManagement() {
       return;
     }
 
+    setLoadingSubmissionTab(true)
     setLoadingGradeTab(true)
     try {
       const response = await fetch(`${api}/classes/`, {
@@ -267,6 +271,8 @@ export function ExamManagement() {
       toast.error('Failed to fetch classes');
     } finally {
       setLoading(false)
+      setLoadingSubmissionTab(false)
+      setLoadingGradeTab(false)
     }
   };
 
@@ -277,6 +283,7 @@ export function ExamManagement() {
       return;
     }
 
+    setLoadingManageTab(true)
     try {
       setLoading(true);
       const response = await fetch(`${api}/exams/`, {
@@ -298,6 +305,7 @@ export function ExamManagement() {
       toast.error('Failed to fetch exams');
     } finally {
       setLoading(false);
+      setLoadingManageTab(false)
     }
   };
 
@@ -308,6 +316,7 @@ export function ExamManagement() {
       return;
     }
 
+    setLoadingSubmissionTab(true)
     try {
       setLoading(true);
       const response = await fetch(`${api}/submissions/?class_id=${classId}`, {
@@ -330,6 +339,7 @@ export function ExamManagement() {
       toast.error('Failed to fetch submissions');
     } finally {
       setLoading(false);
+      setLoadingSubmissionTab(false)
     }
   };
 
@@ -470,6 +480,7 @@ export function ExamManagement() {
     }));
 
     try {
+      setLoadingSubmissionTab(true)
       const response = await fetch(`${api}/submissions/${submission.id}/grade`, {
         method: 'PUT',
         headers: {
@@ -488,6 +499,10 @@ export function ExamManagement() {
         throw new Error(errorData.detail || 'Failed to grade submission');
       }
 
+      if (loadingSubmissionTab) {
+        setGradingSubmission(null)
+      }
+
       toast.success('Submission graded successfully');
       setGradingSubmission(null);
       if (activeExamSubTab === 'submissions' && selectedClass) {
@@ -496,13 +511,15 @@ export function ExamManagement() {
     } catch (error) {
       console.error('Error grading submission:', error);
       toast.error('Failed to grade submission');
+    } finally {
+      setLoadingSubmissionTab(false)
     }
   };
 
   const handleFetchGradeStats = async (examId: String) => {
     const token = localStorage.getItem('access_token');
-    setLoadingGradeTab(true)
     try {
+      setLoadingGradeTab(true)
       const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
       headers: {
         "Content-Type": "application/json",
@@ -740,7 +757,10 @@ export function ExamManagement() {
       )}
 
       {activeExamSubTab === 'manage' && (
-      <Card>
+        (loadingManageTab ? (
+          <ManageTabLoadingSkeleton /> 
+        ) : (
+           <Card>
         <CardHeader>
           <CardTitle>Active Exams</CardTitle>
           <CardDescription>Monitor and manage assigned exams</CardDescription>
@@ -785,10 +805,14 @@ export function ExamManagement() {
           </div>
         </CardContent>
       </Card>
+      ))
     )}
 
       {activeExamSubTab === 'submissions' && (
-        <Card>
+        (loadingSubmissionTab ? (
+            <SubmissionTabLoadingSkeleton />
+        ) : (
+           <Card>
           <CardHeader>
             <CardTitle>Exam Submissions</CardTitle>
             <CardDescription>Review and manage trainee submissions</CardDescription>
@@ -916,6 +940,7 @@ export function ExamManagement() {
             )}
           </CardContent>
         </Card>
+        ))
       )}
 
      {activeExamSubTab === 'grading' && (
@@ -1025,7 +1050,7 @@ export function ExamManagement() {
         <Dialog open={!!gradingSubmission} onOpenChange={() => setGradingSubmission(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Grade Submission: {gradingSubmission.trainee_name}</DialogTitle>
+              <DialogTitle>Grade submission for: {gradingSubmission.trainee_name}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <p className="text-sm text-gray-600">Exam: {gradingSubmission.exam_title}</p>
@@ -1114,7 +1139,7 @@ function GradingTabLoadingSkeleton() {
       <div className="mt-6 space-y-3">
         <Skeleton width={160} height={20} />
         {[...Array(5)].map((_, idx) => (
-          <div key={idx} className="flex items-center justify-between">
+          <div key={idx} className="flex items-center gap-20">
             <Skeleton width={100} height={14} />
             <Skeleton width={100} height={8} />
           </div>
@@ -1124,4 +1149,75 @@ function GradingTabLoadingSkeleton() {
     </CardContent>
   </Card>
   )
+}
+
+function SubmissionTabLoadingSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Exam Submissions</CardTitle>
+        <CardDescription>Review and manage trainee submissions</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="space-y-2">
+          <Label>Filter by Class</Label>
+          <div className="flex flex-wrap gap-2">
+            {[...Array(3)].map((_, idx) => (
+              <Skeleton key={idx} width={100} height={36} borderRadius={8} />
+            ))}
+          </div>
+        </div>
+
+        {[...Array(7)].map((_, idx) => (
+          <div key={idx} className="border rounded-lg p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="space-y-2 w-full">
+                <Skeleton width={120} height={16} />
+                <Skeleton width={200} height={12} />
+                <div className="flex space-x-4">
+                  <Skeleton width={140} height={12} />
+                  <Skeleton width={80} height={12} />
+                </div>
+              </div>
+              <Skeleton width={64} height={32} borderRadius={8} />
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ManageTabLoadingSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Active Exams</CardTitle>
+        <CardDescription>Monitor and manage assigned exams</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {[...Array(4)].map((_, idx) => (
+          <div key={idx} className="border rounded-lg p-4 space-y-3">
+            <div className="flex items-start justify-between">
+              {/* Left: Exam Details */}
+              <div className="space-y-2 w-full">
+                <Skeleton width={200} height={20} /> {/* Exam Title */}
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  <Skeleton width={120} height={14} />
+                  <Skeleton width={140} height={14} />
+                  <Skeleton width={120} height={14} />
+                  <Skeleton width={140} height={14} />
+                  <Skeleton width={200} height={14} />
+                </div>
+              </div>
+              {/* Right: Edit Button */}
+              <div className="ml-4">
+                <Skeleton width={36} height={36} borderRadius={8} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
 }

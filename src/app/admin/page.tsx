@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
 import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
 import { UserManagement } from '@/pages/usermanagement';
 import { ContentManagement } from '@/pages/contentmanagement';
 import { ExamManagement } from '@/pages/exammanagement';
@@ -216,7 +218,7 @@ export default function AdminDashboard() {
           <div>
             <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
               <div>
-                <Card>
+                <Card className='bg-blue-100 text-blue-600'>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Total Trainees</CardTitle>
                     <Users className="lg:block hidden h-6 w-6 text-muted-foreground" />
@@ -228,7 +230,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <Card>
+                <Card className="bg-purple-100 text-purple-600">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Active Courses</CardTitle>
                     <Book className="lg:block hidden h-6 w-6 text-muted-foreground" />
@@ -240,7 +242,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <Card>
+                <Card className="bg-indigo-100 text-indigo-600">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Loan Officers</CardTitle>
                     <Banknote className="lg:block hidden h-6 w-6 text-muted-foreground" />
@@ -252,7 +254,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <Card>
+                <Card className="bg-cyan-100 text-cyan-600">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Team Leaders</CardTitle>
                     <Star className="lg:block hidden h-6 w-6 text-muted-foreground" />
@@ -264,7 +266,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <Card>
+                <Card className="bg-teal-100 text-teal-600">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Quality Assurance</CardTitle>
                     <BadgeCheck className="lg:block hidden h-6 w-6 text-muted-foreground" />
@@ -478,7 +480,7 @@ export default function AdminDashboard() {
                         </p>
                       </div>
                       <Badge variant="secondary">
-                        {isLoadingModules ? '...' : moduleCounts[type.value] ?? 0} modules
+                        {isLoadingModules ? <LearningPathSkeleton /> : moduleCounts[type.value] ?? 0} modules
                       </Badge>
                     </div>
                   ))}
@@ -493,5 +495,13 @@ export default function AdminDashboard() {
         {activeTab === 'exams' && <ExamManagement />}
       </div> 
     </div>
+  );
+}
+
+function LearningPathSkeleton() {
+  return (
+    <>
+      <Skeleton width={10} height={15} borderRadius={10} />
+    </>
   );
 }

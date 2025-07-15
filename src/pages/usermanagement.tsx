@@ -8,6 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import toast from 'react-hot-toast';
+import Skeleton from 'react-loading-skeleton';
+import 'react-loading-skeleton/dist/skeleton.css';
 import { Users, UserX, Trash2, UserCheck, RefreshCcw } from 'lucide-react';
 // import { useRouter } from 'next/navigation';
 
@@ -24,7 +26,7 @@ interface User {
 }
 
 export function UserManagement() {
-  const { user, users, updateUserStatus, deleteUser, refreshUserPage } = useAuth();
+  const { user, users, updateUserStatus, deleteUser, refreshUserPage, loading } = useAuth();
   const [classes, setClasses] = useState<{id: string; class_id: string}[]> ([])
   const [loadingId, setLoadingId] = useState<string | null>(null);
   // const router = useRouter();
@@ -159,7 +161,10 @@ export function UserManagement() {
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              {(loading ? (
+                <TraineeTableSkeleton />
+              ) : (
+                <TableBody>
                 {trainees.map((trainee) => (
                   <TableRow key={trainee.id}>
                     <TableCell className="font-medium">{trainee.full_name}</TableCell>
@@ -294,10 +299,11 @@ export function UserManagement() {
                   </TableRow>
                 ))}
               </TableBody>
+              ))}
             </Table>
           </div>
 
-          {trainees.length === 0 && (
+          {!loading && trainees.length === 0 && (
             <div className="text-center py-8">
               <Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No trainees registered</h3>
@@ -307,5 +313,37 @@ export function UserManagement() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function TraineeTableSkeleton() {
+  return (
+    <>
+      {[...Array(12)].map((_, i) => (
+        <TableRow key={i}>
+          <TableCell><Skeleton width={100} height={14} /></TableCell> {/* Name */}
+          <TableCell><Skeleton width={140} height={14} /></TableCell> {/* Email */}
+          <TableCell><Skeleton width={90} height={14} /></TableCell> {/* Phone */}
+          <TableCell><Skeleton width={100} height={14} /></TableCell> {/* Department */}
+          <TableCell><Skeleton width={100} height={14} /></TableCell> {/* Class */}
+          <TableCell><Skeleton width={80} height={24} borderRadius={6} /></TableCell> {/* Role Badge */}
+          <TableCell><Skeleton width={80} height={14} /></TableCell> {/* Enrolled */}
+          <TableCell>
+            <div className="flex items-center space-x-2">
+              <Skeleton width={64} height={8} />
+              <Skeleton width={30} height={12} />
+            </div>
+          </TableCell> {/* Progress */}
+          <TableCell><Skeleton width={70} height={24} borderRadius={6} /></TableCell> {/* Status */}
+          <TableCell>
+            <div className="flex space-x-1">
+              {[...Array(3)].map((_, j) => (
+                <Skeleton key={j} width={28} height={28} borderRadius={6} />
+              ))}
+            </div>
+          </TableCell> {/* Actions */}
+        </TableRow>
+      ))}
+    </>
   );
 }
