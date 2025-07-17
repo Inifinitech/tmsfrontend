@@ -9,8 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import Loading from './loadingcomponents';
 import toast from 'react-hot-toast';
-import { Upload, Edit, Plus, Calendar, Clock, BookOpen, Target } from 'lucide-react';
+import { Upload, Edit, BookOpen } from 'lucide-react';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { EditContentForm } from './editcontentform';
@@ -44,6 +45,7 @@ export function ContentManagement() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false)
   const [loadingLessons, setLoadingLessons] = useState(false)
+  const [loadingCreate, setLoadingCreate] = useState(false)
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
@@ -170,6 +172,7 @@ export function ContentManagement() {
       lessons: [],
     };
 
+    setLoadingCreate(true)
     try {
       const response = await fetch(`${api}/modules`, {
         method: 'POST',
@@ -202,6 +205,8 @@ export function ContentManagement() {
     } catch (error: any) {
       console.error('Create module error:', error);
       toast.error(error.message || 'Failed to create module');
+    } finally {
+      setLoadingCreate(false)
     }
   };
 
@@ -227,6 +232,7 @@ export function ContentManagement() {
       required_for: lessonForm.requiredFor.length > 0 ? lessonForm.requiredFor : ['all'],
     };
 
+    setLoadingCreate(true)
     try {
       const response = await fetch(`${api}/lessons`, {
         method: 'POST',
@@ -269,6 +275,8 @@ export function ContentManagement() {
     } catch (error: any) {
       console.error('Create lesson error:', error);
       toast.error(error.message || 'Failed to create lesson');
+    } finally {
+      setLoadingCreate(false)
     }
   };
 
@@ -341,10 +349,14 @@ export function ContentManagement() {
             </nav>
           </div>
 
-          {/* Training Materials Tab */}
           {activeSubTab === 'materials' && (
             <div className="space-y-6">
-              <Card>
+              {loadingCreate ? (
+                <div className="min-h-screen flex items-center justify-center bg-white">
+                  <Loading />
+                </div>
+              ) : (
+                <Card className='bg-cyan-50'>
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
                     <Upload className="w-5 h-5" />
@@ -423,8 +435,10 @@ export function ContentManagement() {
                   </Button>
                 </CardContent>
               </Card>
+              )}
+              
 
-              <Card>
+              <Card className='bg-purple-50'>
                 <CardHeader>
                   <CardTitle>Existing Training Materials</CardTitle>
                   <CardDescription>Manage your uploaded content</CardDescription>
@@ -473,7 +487,7 @@ export function ContentManagement() {
           {/* Content Editor Tab */}
           {activeSubTab === 'editor' && (
             <div className="space-y-6">
-              <Card>
+              <Card className='bg-cyan-100'>
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
                     <Edit className="w-5 h-5" />
@@ -562,7 +576,7 @@ export function ContentManagement() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className='bg-emerald-50'>
                 <CardHeader>
                   <CardTitle>Existing Lessons</CardTitle>
                   <CardDescription>Manage lessons for selected module</CardDescription>

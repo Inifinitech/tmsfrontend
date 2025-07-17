@@ -77,10 +77,10 @@ export function UserManagement() {
     }
   };
 
-  const getProgressPercentage = (userId: string) => {
-    const mockProgress = Math.floor(Math.random() * 100);
-    return mockProgress;
-  };
+  // const getProgressPercentage = (userId: string) => {
+  //   const mockProgress = Math.floor(Math.random() * 100);
+  //   return mockProgress;
+  // };
 
   const formatTraineeType = (type?: string) => {
     if (!type) return 'Not specified';
@@ -128,7 +128,7 @@ export function UserManagement() {
         </div>
       </div>
 
-      <Card>
+      <Card className='bg-blue-100'>
         <CardHeader>
           <div className='flex items-center gap-2'>
           <CardTitle>Registered Trainees ({trainees.length})</CardTitle>
@@ -156,7 +156,7 @@ export function UserManagement() {
                   <TableHead>Class</TableHead>
                   <TableHead>Role</TableHead>
                   <TableHead>Enrolled</TableHead>
-                  <TableHead>Progress</TableHead>
+                  {/* <TableHead>Progress</TableHead> */}
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
@@ -182,7 +182,7 @@ export function UserManagement() {
                     <TableCell>
                       {trainee.enrolledAt ? new Date(trainee.enrolledAt).toLocaleDateString() : 'N/A'}
                     </TableCell>
-                    <TableCell>
+                    {/* <TableCell>
                       <div className="flex items-center space-x-2">
                         <div className="w-16 bg-gray-200 rounded-full h-2">
                           <div 
@@ -192,7 +192,7 @@ export function UserManagement() {
                         </div>
                         <span className="text-sm text-gray-600">{getProgressPercentage(trainee.id)}%</span>
                       </div>
-                    </TableCell>
+                    </TableCell> */}
                     <TableCell>
                       <Badge variant={trainee.status === 'disabled' ? 'destructive' : 'default'}>
                         {trainee.status === 'disabled' ? 'Disabled' : 'Active'}
@@ -328,12 +328,12 @@ function TraineeTableSkeleton() {
           <TableCell><Skeleton width={100} height={14} /></TableCell> {/* Class */}
           <TableCell><Skeleton width={80} height={24} borderRadius={6} /></TableCell> {/* Role Badge */}
           <TableCell><Skeleton width={80} height={14} /></TableCell> {/* Enrolled */}
-          <TableCell>
+          {/* <TableCell>
             <div className="flex items-center space-x-2">
               <Skeleton width={64} height={8} />
               <Skeleton width={30} height={12} />
             </div>
-          </TableCell> {/* Progress */}
+          </TableCell> Progress */}
           <TableCell><Skeleton width={70} height={24} borderRadius={6} /></TableCell> {/* Status */}
           <TableCell>
             <div className="flex space-x-1">

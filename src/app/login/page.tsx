@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/auth';
+import AppLoad from '@/pages/apploadpage';
 
 export default function LoginPage() {
   const { signIn } = useAuth();
@@ -31,8 +32,14 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md">
+    <>
+    {loading ? (
+      <div className="min-h-screen flex items-center justify-center">
+        <AppLoad />
+      </div>
+      ) : (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl text-center">Newark Frontiers Training</CardTitle>
           <CardDescription className="text-center">Access your training materials</CardDescription>
@@ -66,5 +73,7 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
+    )}
+    </>
   );
 }

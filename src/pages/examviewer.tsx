@@ -1,91 +1,169 @@
 "use client"
 
-import { useState, useEffect } from 'react';
-import { useLMS } from '@/app/context/lmscontext';
-import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { toast } from 'react-hot-toast';
-import { Clock, BookOpen } from 'lucide-react';
+import { useState, useEffect } from "react"
+import { useLMS } from "@/app/context/lmscontext"
+import { Button } from "@/components/ui/button"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { toast } from "react-hot-toast"
+import { Clock, BookOpen } from "lucide-react"
+import { useExamSecurity } from "@/hooks/use-exam-security"
+import Loading from "./loadingcomponents"
 
 interface Question {
-  id: string;
-  question: string;
-  type: string;
-  answer_format: string;
-  marks: number;
+  id: string
+  question: string
+  type: string
+  answer_format: string
+  marks: number
 }
 
 interface Answer {
-  question_id: string;
-  answer_text: string;
+  question_id: string
+  answer_text: string
 }
 
 export function ExamViewer() {
-  const { currentExam, setCurrentExam } = useLMS();
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [answers, setAnswers] = useState<Answer[]>([]);
-  const [loading, setLoading] = useState(false);
-  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+  useExamSecurity()
+
+  const { currentExam, setCurrentExam, submissions, markExamSubmitted } = useLMS()
+  const [questions, setQuestions] = useState<Question[]>([])
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [loading, setLoading] = useState(false)
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
   useEffect(() => {
     if (currentExam) {
+      const storedAnswers = localStorage.getItem(`exam_answers_${currentExam.id}`)
+      if (storedAnswers) {
+        try {
+          const parsedAnswers: Answer[] = JSON.parse(storedAnswers)
+          setAnswers(parsedAnswers)
+        } catch (error) {
+          console.warn("Failed to parse stored answers:", error)
+          setAnswers([])
+        }
+      }
+    }
+  }, [currentExam])
 
+  useEffect(() => {
+    if (currentExam) {
       const fetchQuestions = async () => {
         try {
-          setLoading(true);
-          const token = localStorage.getItem('access_token');
+          setLoading(true)
+          const token = localStorage.getItem("access_token")
           const response = await fetch(`${api}/exams/${currentExam.id}/questions`, {
             headers: { Authorization: `Bearer ${token}` },
-          });
-          const data = await response.json();
-          setQuestions(data);
-          setAnswers(data.map((q: Question) => ({ question_id: q.id, answer_text: '' })));
+          })
+          if (!response.ok) throw new Error("Failed to fetch questions")
+          const data = await response.json()
+          setQuestions(data)
+
+          const storedAnswers = localStorage.getItem(`exam_answers_${currentExam.id}`)
+          if (storedAnswers) {
+            try {
+              const parsedAnswers: Answer[] = JSON.parse(storedAnswers)
+              setAnswers(
+                data.map((q: Question) => ({
+                  question_id: q.id,
+                  answer_text:
+                    parsedAnswers.find((a) => a.question_id === q.id)?.answer_text || "",
+                }))
+              )
+            } catch (error) {
+              console.warn("Failed to parse stored answers:", error)
+              setAnswers(data.map((q: Question) => ({ question_id: q.id, answer_text: "" })))
+            }
+          } else {
+            setAnswers(data.map((q: Question) => ({ question_id: q.id, answer_text: "" })))
+          }
         } catch (error) {
-          console.error('Error fetching questions:', error);
-          toast.error('Failed to load exam questions');
+          console.error("Error fetching questions:", error)
+          toast.error("Failed to load exam questions")
         } finally {
-          setLoading(false);
+          setLoading(false)
         }
-      };
-      fetchQuestions();
+      }
+      fetchQuestions()
     }
-  }, [currentExam]);
+  }, [currentExam])
+
+  useEffect(() => {
+    if (!currentExam || answers.length === 0) return
+
+    const saveInterval = setInterval(() => {
+      try {
+        localStorage.setItem(`exam_answers_${currentExam.id}`, JSON.stringify(answers))
+        console.log(`Answers saved to localStorage for exam ${currentExam.id}`)
+      } catch (error) {
+        console.warn("Failed to save answers to localStorage:", error)
+      }
+    }, 3000)
+
+    return () => clearInterval(saveInterval)
+  }, [answers, currentExam])
 
   const handleAnswerChange = (questionId: string, answer: string) => {
     setAnswers((prev) =>
       prev.map((ans) => (ans.question_id === questionId ? { ...ans, answer_text: answer } : ans))
-    );
-  };
+    )
+  }
 
   const handleSubmit = async () => {
+    if (!currentExam) return
+
     try {
-      setLoading(true);
-      const token = localStorage.getItem('access_token');
+      setLoading(true)
+      const token = localStorage.getItem("access_token")
       const response = await fetch(`${api}/submissions/`, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          exam_id: currentExam?.id,
+          exam_id: currentExam.id,
           submitted_at: new Date().toISOString(),
           answers,
         }),
-      });
+      })
+
       if (response.ok) {
-        toast.success('Exam submitted successfully!');
-        setCurrentExam(null);
+        const submission = await response.json()
+
+        markExamSubmitted(currentExam.id, {
+          id: submission.id,
+          exam_id: submission.exam_id,
+          trainee_id: submission.trainee_id,
+          submitted_at: submission.submitted_at,
+          score: submission.score,
+          graded: submission.graded,
+          trainee_name: submission.trainee_name,
+          exam_title: submission.exam_title,
+          answers: submission.answers.map((a: any) => ({
+            question_id: a.question_id,
+            answer_text: a.answer_text,
+            question: a.question,
+            type: a.type,
+            answer_format: a.answer_format,
+            marks: a.marks,
+            awarded_marks: a.awarded_marks,
+          })),
+        })
+
+        localStorage.removeItem(`exam_answers_${currentExam.id}`)
+        toast.success("Exam submitted successfully!")
+        setCurrentExam(null)
       } else {
-        throw new Error('Submission failed');
+        throw new Error("Submission failed")
       }
     } catch (error) {
-      console.error('Error submitting exam:', error);
-      toast.error('Failed to submit exam');
+      console.error("Error submitting exam:", error)
+      toast.error("Failed to submit exam")
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   if (!currentExam) {
     return (
@@ -100,11 +178,11 @@ export function ExamViewer() {
           </p>
         </div>
       </div>
-    );
+    )
   }
 
   return (
-    <div className="flex-1 bg-white dark:bg-gray-900">
+    <div className="flex-1 bg-white dark:bg-gray-900 select-none">
       <div className="w-full lg:pl-4">
         <div className="border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-0 z-10">
           <div className="px-6 py-4">
@@ -127,7 +205,9 @@ export function ExamViewer() {
 
         <div className="px-6 py-8">
           {loading ? (
-            <p>Loading questions...</p>
+            <div className="min-h-screen flex items-center justify-center bg-white">
+              <Loading />
+            </div>
           ) : questions.length === 0 ? (
             <p className="text-gray-600">No questions available for this exam.</p>
           ) : (
@@ -137,7 +217,7 @@ export function ExamViewer() {
               </CardHeader>
               <CardContent>
                 {questions.map((question, index) => {
-                  const answer = answers.find((ans) => ans.question_id === question.id);
+                  const answer = answers.find((ans) => ans.question_id === question.id)
 
                   return (
                     <div key={question.id} className="mb-6">
@@ -146,8 +226,7 @@ export function ExamViewer() {
                       </p>
                       <p className="text-sm text-gray-500 mb-2">-- {question.marks} marks</p>
 
-                      {question.answer_format === 'point' ? (
-                        // Render one line per mark
+                      {question.answer_format === "point" ? (
                         <div className="space-y-2">
                           {Array.from({ length: question.marks }).map((_, i) => (
                             <input
@@ -155,40 +234,36 @@ export function ExamViewer() {
                               type="text"
                               className="w-full p-2 border border-gray-300 dark:border-gray-700 rounded-md dark:bg-gray-800 dark:text-white"
                               placeholder={`Point ${i + 1}`}
-                              value={
-                                (answer?.answer_text.split('\n')[i] || '')
-                              }
+                              value={answer?.answer_text.split("\n")[i] || ""}
                               onChange={(e) => {
-                                const updatedPoints = [...(answer?.answer_text.split('\n') || [])];
-                                updatedPoints[i] = e.target.value;
-                                handleAnswerChange(question.id, updatedPoints.join('\n'));
+                                const updatedPoints = [...(answer?.answer_text.split("\n") || [])]
+                                updatedPoints[i] = e.target.value
+                                handleAnswerChange(question.id, updatedPoints.join("\n"))
                               }}
                             />
                           ))}
                         </div>
                       ) : (
-
                         <textarea
                           className="w-full p-3 border border-gray-300 dark:border-gray-700 rounded-md focus:outline-none focus:ring focus:ring-blue-300 dark:bg-gray-800 dark:text-white"
                           rows={4}
                           placeholder="Type your answer here..."
-                          value={answer?.answer_text || ''}
+                          value={answer?.answer_text || ""}
                           onChange={(e) => handleAnswerChange(question.id, e.target.value)}
                         />
                       )}
                     </div>
-                  );
+                  )
                 })}
 
                 <Button onClick={handleSubmit} disabled={loading}>
-                  {loading ? 'Submitting...' : 'Submit Exam'}
+                  {loading ? "Submitting..." : "Submit Exam"}
                 </Button>
               </CardContent>
-        </Card>
-
+            </Card>
           )}
         </div>
       </div>
     </div>
-  );
+  )
 }

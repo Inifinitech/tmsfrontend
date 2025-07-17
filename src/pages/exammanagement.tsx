@@ -10,12 +10,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
+import Loading from './loadingcomponents';
 import { Plus, FileText, Users, CheckCircle, GraduationCap, Edit } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import { minify } from 'next/dist/build/swc/generated-native';
 
 interface Question {
   id: string;
@@ -122,6 +122,7 @@ export function ExamManagement() {
   const [loadingManageTab, setLoadingManageTab] = useState(false)
   const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false)
   const [loadingGradeTab, setLoadingGradeTab] = useState(false)
+  const [loadingCreate, setLoadingCreate] = useState(false)
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -369,6 +370,7 @@ export function ExamManagement() {
     }
 
     setLoading(true);
+    setLoadingCreate(true)
     const token = localStorage.getItem('access_token');
     if (!token) {
       toast.error('No authentication token found');
@@ -421,6 +423,7 @@ export function ExamManagement() {
       toast.error('Failed to create exam');
     } finally {
       setLoading(false);
+      setLoadingCreate(false)
     }
   };
 
@@ -619,7 +622,12 @@ export function ExamManagement() {
       </div>
 
       {activeExamSubTab === 'create' && (
-        <Card>
+        loadingCreate ? (
+          <div className="min-h-screen flex items-center justify-center bg-white">
+            <Loading />
+          </div>
+        ) : (
+          <Card className='bg-cyan-50'>
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <GraduationCap className="w-5 h-5" />
@@ -754,13 +762,14 @@ export function ExamManagement() {
             </div>
           </CardContent>
         </Card>
+        )
       )}
 
       {activeExamSubTab === 'manage' && (
         (loadingManageTab ? (
           <ManageTabLoadingSkeleton /> 
         ) : (
-           <Card>
+           <Card className='bg-purple-50'>
         <CardHeader>
           <CardTitle>Active Exams</CardTitle>
           <CardDescription>Monitor and manage assigned exams</CardDescription>
@@ -812,7 +821,7 @@ export function ExamManagement() {
         (loadingSubmissionTab ? (
             <SubmissionTabLoadingSkeleton />
         ) : (
-           <Card>
+           <Card className='bg-blue-100'>
           <CardHeader>
             <CardTitle>Exam Submissions</CardTitle>
             <CardDescription>Review and manage trainee submissions</CardDescription>
@@ -947,7 +956,7 @@ export function ExamManagement() {
         loadingGradeTab ? (
           <GradingTabLoadingSkeleton />
         ) : (
-           <Card>
+           <Card className='bg-indigo-100'>
           <CardHeader>
             <CardTitle>Grading Center</CardTitle>
             <CardDescription>Review and finalize exam grades</CardDescription>

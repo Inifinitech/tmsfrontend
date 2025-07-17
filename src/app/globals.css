@@ -127,3 +127,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+.perspective {
+  perspective: 800px;
+}
+
+@keyframes pageFlip {
+  0% {
+    transform: rotateY(0deg);
+    z-index: 20;
+  }
+  50% {
+    transform: rotateY(90deg);
+    z-index: 30;
+  }
+  100% {
+    transform: rotateY(180deg);
+    z-index: 10;
+  }
+}
+
+.animate-pageFlip {
+  animation: pageFlip 1.5s infinite ease-in-out;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}

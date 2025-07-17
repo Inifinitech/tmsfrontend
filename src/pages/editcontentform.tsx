@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import Loading from './loadingcomponents';
 import toast from 'react-hot-toast';
 import { Edit } from 'lucide-react';
 
@@ -18,7 +19,7 @@ interface Lesson {
   content: string;
   module_id: string;
   order: number;
-  estimatedTime: number;
+  estimated_time: number;
   requiredFor: string[];
 }
 
@@ -51,9 +52,10 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
     title: (data as Lesson).title || '',
     content: (data as Lesson).content || '',
     module_id: (data as Lesson).module_id || '',
-    estimatedTime: (data as Lesson).estimatedTime?.toString() || '',
+    estimated_time: (data as Lesson).estimated_time?.toString() || '',
     requiredFor: Array.isArray((data as Lesson).requiredFor) ? (data as Lesson).requiredFor : ['all'],
   });
+  const [loadingUpdate, setLoadingUpdate] = useState(false)
 
   const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
   const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
@@ -77,6 +79,7 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
       return;
     }
 
+    setLoadingUpdate(true)
     try {
       if (type === 'module') {
         const moduleData = {
@@ -104,7 +107,6 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
 
         const updatedModule = await response.json();
         onUpdate(updatedModule);
-        toast.success('Module updated successfully.');
       } else {
         const lessonData = {
           title: formData.title,
@@ -112,7 +114,7 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
           content: formData.content,
           module_id: formData.module_id,
           order: (data as Lesson).order,
-          estimated_time: parseInt(formData.estimatedTime) || 0,
+          estimated_time: parseInt(formData.estimated_time) || 0,
           required_for: formData.requiredFor.length > 0 ? formData.requiredFor : ['all'],
         };
 
@@ -132,11 +134,12 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
 
         const updatedLesson = await response.json();
         onUpdate(updatedLesson);
-        toast.success('Lesson updated successfully.');
       }
     } catch (error: any) {
       console.error(`Update ${type} error:`, error);
       toast.error(error.message || `Failed to update ${type}`);
+    } finally {
+      setLoadingUpdate(false)
     }
   };
 
@@ -149,7 +152,12 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
         </CardTitle>
         <CardDescription>Update the details for the selected {type}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      {loadingUpdate ? (
+        <div className="min-h-screen flex items-center justify-center bg-white">
+          <Loading />
+        </div>
+      ) : (
+         <CardContent className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="title">Title *</Label>
@@ -264,6 +272,7 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
           <Button onClick={onCancel} variant="outline" className="w-full">Cancel</Button>
         </div>
       </CardContent>
+      )}
     </Card>
   );
 }

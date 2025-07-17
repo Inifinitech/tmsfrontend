@@ -13,6 +13,7 @@ import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, Graduat
 import { useRouter } from 'next/navigation';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
+import Loading from '@/pages/loadingcomponents';
 import { UserManagement } from '@/pages/usermanagement';
 import { ContentManagement } from '@/pages/contentmanagement';
 import { ExamManagement } from '@/pages/exammanagement';
@@ -33,6 +34,7 @@ export default function AdminDashboard() {
   const [classes, setClasses] = useState<{ id: number; class_id: string }[]>([])
   const [newClassData, setNewClassData] = useState({class_id: ''})
   const [isLoadingModules, setIsLoadingModules] = useState(true);
+  const [loadingCreate, setLoadingCreate] = useState(false)
   const router = useRouter();
   const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
@@ -124,6 +126,7 @@ export default function AdminDashboard() {
       return;
     }
 
+    setLoadingCreate(true)
     setIsSubmitting(true);
     try {
       await signUp(
@@ -135,7 +138,6 @@ export default function AdminDashboard() {
         formData.class_id,
         'trainee'
       );
-      toast.success("Trainee account created successfully.");
       setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', password: '' });
     } catch (error: any) {
       console.error('HandleSubmit error:', error.message);
@@ -145,6 +147,7 @@ export default function AdminDashboard() {
         toast.error(error.message || "An unexpected error occurred.");
       }
     } finally {
+      setLoadingCreate(false)
       setIsSubmitting(false);
     }
   };
@@ -154,7 +157,7 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="w förslag: full bg-gray-50 dark:bg-gray-900 p-6">
+    <div className="w förslag: full bg-gray-200/80 dark:bg-gray-900 p-6">
       <div className="space-y-6">
         
         <div className="flex items-center space-x-3 mb-8">
@@ -278,7 +281,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <Card className='mb-4 md:mb-6'>
+            <Card className='bg-purple-50 mb-4 md:mb-6'>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <School className="w-5 h-5" />
@@ -347,7 +350,12 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
 
-            <Card className='mb-4 md:mb-6'>
+            {loadingCreate ? (
+              <div className="min-h-screen flex items-center justify-center bg-white">
+                <Loading />
+              </div>
+            ) : (
+              <Card className='bg-cyan-50 mb-4 md:mb-6'>
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <UserPlus className="w-5 h-5" />
@@ -443,14 +451,14 @@ export default function AdminDashboard() {
                   </div>
                   </div>
 
-
                   <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
                     <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Training Path Assignment</h4>
                     <p className="text-sm text-blue-700 dark:text-blue-300 mb-2">
                       All trainees will automatically be enrolled in:
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline">Company Fundamentals</Badge>
+                      <Badge variant="outline">On-Boarding Module</Badge>
+                      <Badge variant="outline">SOP</Badge>
                       <Badge variant="outline">Department-Specific Training</Badge>
                     </div>
                   </div>
@@ -461,15 +469,17 @@ export default function AdminDashboard() {
                 </form>
               </CardContent>
             </Card>
+            )}
+            
 
-            <Card>
+            <Card className='bg-gray-100'>
               <CardHeader>
                 <CardTitle>Learning Paths Overview</CardTitle>
                 <CardDescription>
                   Current training modules by department
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className='bg-white/20'>
                 <div className="space-y-4">
                   {traineeTypes.map((type) => (
                     <div key={type.value} className="flex items-center justify-between p-4 border rounded-lg">
