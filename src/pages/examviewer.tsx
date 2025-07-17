@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useLMS } from "@/app/context/lmscontext"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
@@ -29,10 +29,18 @@ export function ExamViewer() {
   const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<Answer[]>([])
   const [loading, setLoading] = useState(false)
+  const [timeLeft, setTimeLeft] = useState<number | null>(null)
+  const [hasSubmitted, setHasSubmitted] = useState(false)
+  const isSubmittingRef = useRef(false)
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
+  // Initialize timer and load answers from localStorage
   useEffect(() => {
-    if (currentExam) {
+    if (currentExam && !hasSubmitted) {
+      const examStartKey = `exam_start_${currentExam.id}`
+      const storedStartTime = localStorage.getItem(examStartKey)
+      const durationSeconds = currentExam.duration * 60
+
       const storedAnswers = localStorage.getItem(`exam_answers_${currentExam.id}`)
       if (storedAnswers) {
         try {
@@ -43,9 +51,28 @@ export function ExamViewer() {
           setAnswers([])
         }
       }
-    }
-  }, [currentExam])
 
+      if (storedStartTime) {
+        const startTime = new Date(storedStartTime).getTime()
+        const now = new Date().getTime()
+        const elapsedSeconds = Math.floor((now - startTime) / 1000)
+        const remainingSeconds = durationSeconds - elapsedSeconds
+
+        if (remainingSeconds <= 0) {
+          handleSubmit()
+          setTimeLeft(0)
+        } else {
+          setTimeLeft(remainingSeconds)
+        }
+      } else {
+        const startTime = new Date().toISOString()
+        localStorage.setItem(examStartKey, startTime)
+        setTimeLeft(durationSeconds)
+      }
+    }
+  }, [currentExam, hasSubmitted])
+
+  // Fetch questions and initialize answers
   useEffect(() => {
     if (currentExam) {
       const fetchQuestions = async () => {
@@ -88,8 +115,9 @@ export function ExamViewer() {
     }
   }, [currentExam])
 
+  // Save answers to localStorage every 3 seconds
   useEffect(() => {
-    if (!currentExam || answers.length === 0) return
+    if (!currentExam || answers.length === 0 || hasSubmitted) return
 
     const saveInterval = setInterval(() => {
       try {
@@ -101,7 +129,32 @@ export function ExamViewer() {
     }, 3000)
 
     return () => clearInterval(saveInterval)
-  }, [answers, currentExam])
+  }, [answers, currentExam, hasSubmitted])
+
+  // Timer countdown and auto-submit
+  useEffect(() => {
+    if (timeLeft === null || timeLeft <= 0 || !currentExam || hasSubmitted) return
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev === null) return null
+        if (prev <= 1) {
+          handleSubmit()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [timeLeft, currentExam, hasSubmitted])
+
+  const formatTime = (seconds: number | null) => {
+    if (seconds === null || seconds <= 0) return "00:00"
+    const minutes = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`
+  }
 
   const handleAnswerChange = (questionId: string, answer: string) => {
     setAnswers((prev) =>
@@ -110,7 +163,10 @@ export function ExamViewer() {
   }
 
   const handleSubmit = async () => {
-    if (!currentExam) return
+    if (!currentExam || hasSubmitted || isSubmittingRef.current) return
+
+    isSubmittingRef.current = true
+    setHasSubmitted(true)
 
     try {
       setLoading(true)
@@ -130,7 +186,6 @@ export function ExamViewer() {
 
       if (response.ok) {
         const submission = await response.json()
-
         markExamSubmitted(currentExam.id, {
           id: submission.id,
           exam_id: submission.exam_id,
@@ -152,6 +207,7 @@ export function ExamViewer() {
         })
 
         localStorage.removeItem(`exam_answers_${currentExam.id}`)
+        localStorage.removeItem(`exam_start_${currentExam.id}`)
         toast.success("Exam submitted successfully!")
         setCurrentExam(null)
       } else {
@@ -160,21 +216,25 @@ export function ExamViewer() {
     } catch (error) {
       console.error("Error submitting exam:", error)
       toast.error("Failed to submit exam")
+      setHasSubmitted(false)
+      isSubmittingRef.current = false
     } finally {
       setLoading(false)
     }
   }
 
-  if (!currentExam) {
+  if (!currentExam || timeLeft === 0) {
     return (
       <div className="flex-1 flex items-center justify-center bg-gray-50 dark:bg-gray-900">
         <div className="text-center max-w-md mx-auto p-8">
           <BookOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
           <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-            No Exam Selected
+            {timeLeft === 0 ? "Exam Time Expired" : "No Exam Selected"}
           </h2>
           <p className="text-gray-600 dark:text-gray-400 mb-6">
-            Select an exam from the sidebar to start.
+            {timeLeft === 0
+              ? "The exam has been submitted automatically."
+              : "Select an exam from the sidebar to start."}
           </p>
         </div>
       </div>
@@ -190,7 +250,7 @@ export function ExamViewer() {
               <div className="flex items-center space-x-3">
                 <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
                   <Clock className="w-4 h-4" />
-                  <span>{currentExam.duration} min</span>
+                  <span>Time Left: {formatTime(timeLeft)}</span>
                 </div>
               </div>
               <Button onClick={() => setCurrentExam(null)} variant="outline" size="sm">
@@ -256,7 +316,7 @@ export function ExamViewer() {
                   )
                 })}
 
-                <Button onClick={handleSubmit} disabled={loading}>
+                <Button onClick={handleSubmit} disabled={loading || hasSubmitted}>
                   {loading ? "Submitting..." : "Submit Exam"}
                 </Button>
               </CardContent>

@@ -128,27 +128,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Fetch submitted exams
-        if (user.role === 'trainee') {
-          try {
-            const submittedRes = await fetch(`${api}/submissions/exams/submitted/`, {
-              headers: { Authorization: `Bearer ${token}` },
-              redirect: 'follow'
-            });
-            if (submittedRes.ok) {
-              const submittedExamIds: string[] = await submittedRes.json();
-              setSubmittedExams(submittedExamIds);
-            } else {
-              const errorData = await submittedRes.json();
-              console.warn(`Failed to fetch submitted exams: ${errorData.detail || submittedRes.statusText} (Status: ${submittedRes.status})`);
-              setSubmittedExams([]);
-            }
-          } catch (error: unknown) {
-            console.warn('Failed to fetch submitted exams:', error instanceof Error ? error.message : error);
-            setSubmittedExams([]);
-          }
-        }
-
         // Fetch modules
         const moduleRes = await fetch(`${api}/modules`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -178,6 +157,27 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           });
 
         setModules(parsedModules);
+
+                // Fetch submitted exams
+        if (user.role === 'trainee') {
+          try {
+            const submittedRes = await fetch(`${api}/submissions/exams/submitted/`, {
+              headers: { Authorization: `Bearer ${token}` },
+              redirect: 'follow'
+            });
+            if (submittedRes.ok) {
+              const submittedExamIds: string[] = await submittedRes.json();
+              setSubmittedExams(submittedExamIds);
+            } else {
+              const errorData = await submittedRes.json();
+              console.warn(`Failed to fetch submitted exams: ${errorData.detail || submittedRes.statusText} (Status: ${submittedRes.status})`);
+              setSubmittedExams([]);
+            }
+          } catch (error: unknown) {
+            console.warn('Failed to fetch submitted exams:', error instanceof Error ? error.message : error);
+            setSubmittedExams([]);
+          }
+        }
 
         // Fetch exams
         const examRes = await fetch(`${api}/exams/`, {
