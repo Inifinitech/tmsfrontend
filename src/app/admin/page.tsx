@@ -39,9 +39,17 @@ export default function AdminDashboard() {
   const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
   const traineeTypes = [
+    { value: 'admin', label: 'Admin'},
     { value: 'loan_officer', label: 'Loan Officer' },
+    { value: 'collection_officer', label: 'Collection Officer'},
     { value: 'team_leader', label: 'Team Leader' },
     { value: 'quality_assurance', label: 'Quality Assurance' },
+    { value: 'bdo', label: 'BDO'},
+    { value: 'operations', label: 'Operations' },
+    { value: 'finance', label: 'Finance'},
+    { value: 'call_center', label: 'Call Center'},
+    { value: 'regional_manager', label: 'Regional Manager'},
+    { value: 'new_trainee', label: 'New Trainee'},
     { value: 'other', label: 'Other' },
   ];
 
@@ -281,75 +289,7 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <Card className='bg-purple-50 mb-4 md:mb-6'>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <School className="w-5 h-5" />
-                  <span>Create New Class</span>
-                </CardTitle>
-                <CardDescription>
-                  Define a new training class for organizing enrolled trainees.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!newClassData.class_id.trim()) {
-                      toast.error("Class ID is required.");
-                      return;
-                    }
-
-                    const token = localStorage.getItem('access_token');
-                    if (!token) {
-                      toast.error("You're not authenticated.");
-                      return;
-                    }
-
-                    try {
-                      const response = await fetch(`${api}/classes/`, {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          Authorization: `Bearer ${token}`,
-                        },
-                        body: JSON.stringify({ class_id: newClassData.class_id.trim() }),
-                      });
-
-                      if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.detail || "Failed to create class.");
-                      }
-
-                      toast.success("Class created successfully!");
-                      setNewClassData({ class_id: ''});
-                      handleFetchClasses()                      
-                    } catch (err: any) {
-                      console.error(err);
-                      toast.error(err.message || "An error occurred.");
-                    }
-                  }}
-                  className="space-y-4"
-                >
-                  <div className="space-y-2">
-                    <Label htmlFor="class_id">Class Name *</Label>
-                    <Input
-                      id="class_id"
-                      type="text"
-                      placeholder="e.g., 2025A, 2025-01"
-                      value={newClassData.class_id}
-                      onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? "Creating Class..." : "Create Class"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
             {loadingCreate ? (
               <div className="min-h-screen flex items-center justify-center bg-white">
                 <Loading />
@@ -470,7 +410,77 @@ export default function AdminDashboard() {
               </CardContent>
             </Card>
             )}
-            
+
+             <Card className='bg-purple-50 mb-4 md:mb-6'>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <School className="w-5 h-5" />
+                  <span>Create New Class</span>
+                </CardTitle>
+                <CardDescription>
+                  Define a new training class for organizing enrolled trainees.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!newClassData.class_id.trim()) {
+                      toast.error("Class ID is required.");
+                      return;
+                    }
+
+                    const token = localStorage.getItem('access_token');
+                    if (!token) {
+                      toast.error("You're not authenticated.");
+                      return;
+                    }
+
+                    try {
+                      const response = await fetch(`${api}/classes/`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ class_id: newClassData.class_id.trim() }),
+                      });
+
+                      if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.detail || "Failed to create class.");
+                      }
+
+                      toast.success("Class created successfully!");
+                      setNewClassData({ class_id: ''});
+                      handleFetchClasses()                      
+                    } catch (err: any) {
+                      console.error(err);
+                      toast.error(err.message || "An error occurred.");
+                    }
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="class_id">Class Name *</Label>
+                    <Input
+                      id="class_id"
+                      type="text"
+                      placeholder="e.g., 2025A, 2025-01"
+                      value={newClassData.class_id}
+                      onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
+                      required
+                    />
+                  </div>
+
+                  <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? "Creating Class..." : "Create Class"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+            </div>
+                      
 
             <Card className='bg-gray-100'>
               <CardHeader>

@@ -34,7 +34,6 @@ export function ExamViewer() {
   const isSubmittingRef = useRef(false)
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
-  // Initialize timer and load answers from localStorage
   useEffect(() => {
     if (currentExam && !hasSubmitted) {
       const examStartKey = `exam_start_${currentExam.id}`
@@ -72,7 +71,6 @@ export function ExamViewer() {
     }
   }, [currentExam, hasSubmitted])
 
-  // Fetch questions and initialize answers
   useEffect(() => {
     if (currentExam) {
       const fetchQuestions = async () => {

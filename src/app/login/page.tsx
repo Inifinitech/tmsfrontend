@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,10 +8,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/auth';
 import AppLoad from '@/pages/apploadpage';
+import { useRouter } from 'next/navigation'
 
 export default function LoginPage() {
-  const { signIn } = useAuth();
+  const { signIn, user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const router = useRouter()
+
+  useEffect(() => {
+    if (user) {
+      if (user.role === 'admin' || user.role === 'super_admin') {
+        router.push('/admin');
+      } else {
+        router.push('/');
+      }
+    }
+  }, [user, router]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,6 +38,7 @@ export default function LoginPage() {
       toast.success('Welcome back!');
     } catch (error) {
       console.error('Invalid email or password.');
+      toast.error('Invalid credentials');
     } finally {
       setLoading(false);
     }
