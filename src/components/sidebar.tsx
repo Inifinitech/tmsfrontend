@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useLMS } from '@/app/context/lmscontext';
-import { useAuth } from '@/app/context/auth';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
-import { Book, CheckCircle, Clock, X, User, LogOut, Settings, GraduationCap } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import Link from 'next/link';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
+import { useState, useEffect } from "react";
+import { useLMS } from "@/app/context/lmscontext";
+import { useAuth } from "@/app/context/auth";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Book, CheckCircle, Clock, X, User, LogOut, Settings, GraduationCap } from "lucide-react";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import Skeleton from "react-loading-skeleton";
+import "react-loading-skeleton/dist/skeleton.css";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -30,27 +30,25 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
     );
   }
 
-  const userExams = exams.filter(exam => 
-    user.role !== 'admin' && user.role !== 'super_admin' && 
-    exam.assign_to?.includes(user.class_id) &&
-    !submittedExams.includes(exam.id)
+  const userExams = exams.filter(
+    (exam) =>
+      user.role !== "admin" &&
+      user.role !== "super_admin" &&
+      exam.assign_to?.includes(user.class_id) &&
+      !submittedExams.includes(exam.id)
   );
 
   return (
     <>
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/20 z-40 lg:hidden"
-          onClick={onToggle}
-        />
+        <div className="fixed inset-0 bg-black/20 z-40 lg:hidden" onClick={onToggle} />
       )}
-      
       <div
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700',
-          'transition-transform duration-300 ease-in-out',
-          isOpen ? 'translate-x-0' : '-translate-x-full',
-          'lg:translate-x-0',
+          "fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700",
+          "transition-transform duration-300 ease-in-out",
+          isOpen ? "translate-x-0" : "-translate-x-full",
+          "lg:translate-x-0",
           className
         )}
       >
@@ -60,12 +58,7 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
               <Book className="w-6 h-6 text-blue-600" />
               <h1 className="text-xl font-bold text-gray-900 dark:text-white">Newark-TMS Portal</h1>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggle}
-              className="lg:hidden"
-            >
+            <Button variant="ghost" size="sm" onClick={onToggle} className="lg:hidden">
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -77,13 +70,16 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                  {user?.full_name || 'Guest'}
+                  {user?.full_name || "Guest"}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                  {user?.email || 'No email'}
+                  {user?.email || "No email"}
                 </p>
-                <Badge variant={user?.role === 'admin' || user?.role === 'super_admin' ? 'default' : 'secondary'} className="text-xs mt-1">
-                  {user?.traineeType || user?.role || 'unknown'}
+                <Badge
+                  variant={user?.role === "admin" || user?.role === "super_admin" ? "default" : "secondary"}
+                  className="text-xs mt-1"
+                >
+                  {user?.traineeType || user?.role || "unknown"}
                 </Badge>
               </div>
             </div>
@@ -91,106 +87,119 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
 
           <ScrollArea className="flex-1 px-4 py-4 overflow-y-auto">
             <div className="space-y-6">
-              {userExams.length > 0 && user.role !== 'admin' && user.role !== 'super_admin' && (
+              {(userExams.length > 0 || user.role === "new_trainee") && (
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Current Exams</h3>
-                  {userExams.map((exam) => (
-                    <Button
-                      key={exam.id}
-                      onClick={() => setCurrentExam ? setCurrentExam(exam) : null}
-                      className="w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
-                          <GraduationCap className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                  {userExams.length > 0 ? (
+                    userExams.map((exam) => (
+                      <Button
+                        key={exam.id}
+                        onClick={() => setCurrentExam ? setCurrentExam(exam) : null}
+                        className="w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                      >
+                        <div className="flex items-center space-x-3">
+                          <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
+                            <GraduationCap className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                              {exam.title}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400">
+                              {exam.duration} min
+                            </p>
+                          </div>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                            {exam.title}
-                          </p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">
-                            {exam.duration} min
-                          </p>
-                        </div>
-                      </div>
-                    </Button>
-                  ))}
+                      </Button>
+                    ))
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      {user.role === "new_trainee" ? "No exams assigned to your class yet." : "No exams available."}
+                    </p>
+                  )}
                 </div>
               )}
 
-              {modules.length === 0 ? (
-                <>
-                  {[...Array(6)].map((_, i) => (
-                    <div key={i} className="space-y-3">
-                      <Skeleton width={150} height={20} />
-                      <div className="space-y-2">
-                        {[...Array(3)].map((_, j) => (
-                          <div key={j} className="flex items-center space-x-3">
-                            <Skeleton width={20} height={20} circle />
-                            <Skeleton width={180} height={14} />
+              {user.role !== "new_trainee" && (
+                <div className="space-y-6">
+                  {modules.length === 0 ? (
+                    <>
+                      {[...Array(6)].map((_, i) => (
+                        <div key={i} className="space-y-3">
+                          <Skeleton width={150} height={20} />
+                          <div className="space-y-2">
+                            {[...Array(3)].map((_, j) => (
+                              <div key={j} className="flex items-center space-x-3">
+                                <Skeleton width={20} height={20} circle />
+                                <Skeleton width={180} height={14} />
+                              </div>
+                            ))}
                           </div>
-                        ))}
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    modules.map((module) => (
+                      <div key={module.id} className="space-y-3">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                              {module.title}
+                            </h3>
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          {module.lessons.map((lesson) => {
+                            const isCompleted = isLessonCompleted ? isLessonCompleted(lesson.id) : false;
+                            return (
+                              <button
+                                key={lesson.id}
+                                onClick={() => setCurrentLesson ? setCurrentLesson(lesson) : null}
+                                className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+                              >
+                                <div className="flex items-center space-x-3">
+                                  <div
+                                    className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                                      isCompleted
+                                        ? "bg-green-100 dark:bg-green-900"
+                                        : "bg-gray-100 dark:bg-gray-700"
+                                    }`}
+                                  >
+                                    {isCompleted ? (
+                                      <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
+                                    ) : (
+                                      <Clock className="w-3 h-3 text-gray-400" />
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p
+                                      className={`text-sm font-medium truncate ${
+                                        isCompleted
+                                          ? "text-gray-900 dark:text-white"
+                                          : "text-gray-600 dark:text-gray-300"
+                                      }`}
+                                    >
+                                      {lesson.title}
+                                    </p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                                      {lesson.estimated_time} min
+                                    </p>
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </>
-              ) : (
-                modules.map((module) => (
-                  <div key={module.id} className="space-y-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
-                          {module.title}
-                        </h3>
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-1">
-                      {module.lessons.map((lesson) => {
-                        const isCompleted = isLessonCompleted ? isLessonCompleted(lesson.id) : false;
-                        return (
-                          <button
-                            key={lesson.id}
-                            onClick={() => setCurrentLesson ? setCurrentLesson(lesson) : null}
-                            className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
-                          >
-                            <div className="flex items-center space-x-3">
-                              <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                                isCompleted 
-                                  ? 'bg-green-100 dark:bg-green-900' 
-                                  : 'bg-gray-100 dark:bg-gray-700'
-                              }`}>
-                                {isCompleted ? (
-                                  <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
-                                ) : (
-                                  <Clock className="w-3 h-3 text-gray-400" />
-                                )}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-sm font-medium truncate ${
-                                  isCompleted 
-                                    ? 'text-gray-900 dark:text-white' 
-                                    : 'text-gray-600 dark:text-gray-300'
-                                }`}>
-                                  {lesson.title}
-                                </p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">
-                                  {lesson.estimated_time} min
-                                </p>
-                              </div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))
+                    ))
+                  )}
+                </div>
               )}
             </div>
           </ScrollArea>
 
           <div className="p-4 border-t border-gray-200 dark:border-gray-700 space-y-2">
-            {(user?.role === 'admin' || user?.role === 'super_admin') && (
+            {(user?.role === "admin" || user?.role === "super_admin") && (
               <Link href="/admin">
                 <Button variant="outline" className="w-full justify-start" size="sm">
                   <Settings className="w-4 h-4 mr-2" />
@@ -199,9 +208,9 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
               </Link>
             )}
             {user && (
-              <Button 
-                variant="ghost" 
-                onClick={logout} 
+              <Button
+                variant="ghost"
+                onClick={logout}
                 className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50"
                 size="sm"
               >

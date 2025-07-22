@@ -110,12 +110,12 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
         if (!token) throw new Error('No token found');
 
         let traineeType: string | null = null;
-        if (user.role === 'trainee') {
+        if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           traineeType = user.traineeType || JSON.parse(localStorage.getItem('cached_user') || '{}').traineeType || null;
         }
 
         // Load submissions from localStorage
-        if (user.role === 'trainee') {
+        if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           const storedSubmissions = localStorage.getItem('submissions');
           if (storedSubmissions) {
             try {
@@ -141,7 +141,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
             ...module,
             required_for: Array.isArray(module.required_for) ? module.required_for : ['all'],
             lessons: (Array.isArray(module.lessons) ? module.lessons : []).filter((lesson: any) =>
-              user.role === 'trainee'
+              user.role === 'trainee' || 'new_trainee' || 'existing_trainee'
                 ? lesson.required_for.includes('all') || lesson.required_for.includes(traineeType)
                 : true
             ).sort((a: any, b: any) => a.order - b.order),
@@ -158,8 +158,8 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
 
         setModules(parsedModules);
 
-                // Fetch submitted exams
-        if (user.role === 'trainee') {
+        // Fetch submitted exams
+        if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           try {
             const submittedRes = await fetch(`${api}/submissions/exams/submitted/`, {
               headers: { Authorization: `Bearer ${token}` },
@@ -187,12 +187,12 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
         if (!examRes.ok) throw new Error((await examRes.json()).detail || 'Failed to fetch exams');
         const examData = await examRes.json();
         const filteredExams = examData.filter((exam: Exam) =>
-          user.role === 'trainee' ? exam.assign_to.includes(user.class_id) : true
+          user.role === 'trainee' || 'new_trainee' || 'existing_trainee' ? exam.assign_to.includes(user.class_id) : true
         );
         setExams(filteredExams);
 
         // Connect to WebSocket after everything is fetched
-        if (user.role === 'trainee') {
+        if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           setupWebSocket();
         }
       } catch (error: unknown) {

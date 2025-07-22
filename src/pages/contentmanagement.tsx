@@ -61,7 +61,7 @@ export function ContentManagement() {
   });
   const [editingContent, setEditingContent] = useState<{ type: 'module' | 'lesson'; data: Module | Lesson } | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
-  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
+  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'bdo', 'collection_officer', 'operations', 'finance', 'call_centre', 'regional_manager', 'other'];
 
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) return;

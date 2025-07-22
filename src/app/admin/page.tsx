@@ -9,8 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import Loading from '@/pages/loadingcomponents';
@@ -19,12 +20,13 @@ import { ContentManagement } from '@/pages/contentmanagement';
 import { ExamManagement } from '@/pages/exammanagement';
 
 export default function AdminDashboard() {
-  const { signUp, users, user } = useAuth();
+  const { signUp, users, user, allUsers, fetchAllUsers } = useAuth();
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
     phone: '',
     traineeType: '',
+    role: '',
     class_id: '',
     password: ''
   });
@@ -38,8 +40,13 @@ export default function AdminDashboard() {
   const router = useRouter();
   const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 
-  const traineeTypes = [
+  const traineeRoles = [
     { value: 'admin', label: 'Admin'},
+    { value: 'new_trainee', label: 'New Trainee'},
+    { value: 'existing_trainee', label: 'Existing Employee'},
+  ];
+
+  const traineeTypes = [
     { value: 'loan_officer', label: 'Loan Officer' },
     { value: 'collection_officer', label: 'Collection Officer'},
     { value: 'team_leader', label: 'Team Leader' },
@@ -49,14 +56,12 @@ export default function AdminDashboard() {
     { value: 'finance', label: 'Finance'},
     { value: 'call_center', label: 'Call Center'},
     { value: 'regional_manager', label: 'Regional Manager'},
-    { value: 'new_trainee', label: 'New Trainee'},
-    { value: 'other', label: 'Other' },
-  ];
+  ]
 
-  const trainees = users.filter(user => user.role === 'trainee');
-  const loanofficers_count = users.filter(user => user.traineeType === 'loan_officer');
-  const teamleaders_count = users.filter(user => user.traineeType === 'team_leader');
-  const quality_assurance_count = users.filter(user => user.traineeType === 'quality_assurance');
+  const trainees = allUsers;
+  const loanofficers_count = allUsers.filter(user => user.traineeType === 'loan_officer');
+  const teamleaders_count = allUsers.filter(user => user.traineeType === 'team_leader');
+  const quality_assurance_count = allUsers.filter(user => user.traineeType === 'quality_assurance');
 
   useEffect(() => {
     const fetchModuleCounts = async () => {
@@ -127,9 +132,16 @@ export default function AdminDashboard() {
     }
   }, [user, router]);
 
+  useEffect(() => {
+    const token = localStorage.getItem("access_token");
+    if (token && (user?.role === "admin" || user?.role === "super_admin")) {
+      fetchAllUsers(token);
+    }
+  }, [user]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.full_name || !formData.email || !formData.password || !formData.traineeType) {
+    if (!formData.full_name || !formData.email || !formData.password || !formData.role || !formData.traineeType) {
       toast.error("Please fill in all required fields.");
       return;
     }
@@ -144,9 +156,9 @@ export default function AdminDashboard() {
         formData.phone,
         formData.traineeType,
         formData.class_id,
-        'trainee'
+        formData.role as 'new_trainee' | 'existing_trainee' | 'admin' | 'super_admin'
       );
-      setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', password: '' });
+      setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', role: '', password: '' });
     } catch (error: any) {
       console.error('HandleSubmit error:', error.message);
       if (error.message.includes('Email already registered')) {
@@ -174,6 +186,15 @@ export default function AdminDashboard() {
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Newark TMS</h1>
             <p className="text-gray-600 dark:text-gray-400">Manage trainee enrollment and learning paths</p>
           </div>
+        </div>
+
+        <div>
+          <Link href='/'>
+            <Button variant="outline" className="justify-start" size="sm">
+              <BookCheck />
+              Student View
+            </Button>
+          </Link>
         </div>
 
         <div className='border-b border-gray-200'>
@@ -240,7 +261,7 @@ export default function AdminDashboard() {
                 </Card>
               </div>
 
-              <div>
+              {/* <div>
                 <Card className="bg-purple-100 text-purple-600">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
                     <CardTitle className="text-sm md:text-2xl font-medium">Active Courses</CardTitle>
@@ -250,7 +271,7 @@ export default function AdminDashboard() {
                     <div className="text-2xl font-bold">{isLoadingModules ? '...' : Object.values(moduleCounts).reduce((sum, count) => sum + count, 0)}</div>
                   </CardContent>
                 </Card>
-              </div>
+              </div> */}
 
               <div>
                 <Card className="bg-indigo-100 text-indigo-600">
@@ -355,20 +376,39 @@ export default function AdminDashboard() {
 
                     <div className=''>
                     <div className="space-y-2">
-                      <Label htmlFor="traineeType">Department/Role *</Label>
-                      <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select trainee department/role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {traineeTypes.map((type) => (
-                            <SelectItem key={type.value} value={type.value}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <Label htmlFor="role">Role *</Label>
+                    <Select
+                      value={formData.role}
+                      onValueChange={(value) => setFormData({ ...formData, role: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {traineeRoles.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="traineeType">Department *</Label>
+                    <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select trainee department" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {traineeTypes.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   </div>
 
                   <div className="space-y-2">
