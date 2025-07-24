@@ -105,6 +105,7 @@ export function ExamManagement() {
     marks: '',
     answerFormat: 'sentence'
   });
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null); // State for editing question
   const [classes, setClasses] = useState<Class[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -118,11 +119,11 @@ export function ExamManagement() {
   const [selectedGradeClass, setSelectedGradeClass] = useState<string | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [gradingSubmission, setGradingSubmission] = useState<Submission | null>(null);
-  const [gradingStats, setGradingStats] = useState<GradingStats | null>(null)
-  const [loadingManageTab, setLoadingManageTab] = useState(false)
-  const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false)
-  const [loadingGradeTab, setLoadingGradeTab] = useState(false)
-  const [loadingCreate, setLoadingCreate] = useState(false)
+  const [gradingStats, setGradingStats] = useState<GradingStats | null>(null);
+  const [loadingManageTab, setLoadingManageTab] = useState(false);
+  const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false);
+  const [loadingGradeTab, setLoadingGradeTab] = useState(false);
+  const [loadingCreate, setLoadingCreate] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -144,18 +145,18 @@ export function ExamManagement() {
   }, [user]);
 
   useEffect(() => {
-  if (activeExamSubTab === 'manage') {
-    handleFetchExams();
-  }
-}, [activeExamSubTab]);
+    if (activeExamSubTab === 'manage') {
+      handleFetchExams();
+    }
+  }, [activeExamSubTab]);
 
   useEffect(() => {
     if (activeExamSubTab === 'grading' && selectedGradeClass && selectedExamId) {
-      handleFetchGradeStats(selectedExamId)
+      handleFetchGradeStats(selectedExamId);
     }
-  }, [activeExamSubTab, selectedGradeClass, selectedExamId])
+  }, [activeExamSubTab, selectedGradeClass, selectedExamId]);
 
- useEffect(() => {
+  useEffect(() => {
     if (user && classes.length > 0) {
       setupWebSocket();
     }
@@ -168,8 +169,8 @@ export function ExamManagement() {
   }, [user, classes]);
 
   useEffect(() => {
-    fetchExamsForClass()
-  }, [selectedGradeClass])
+    fetchExamsForClass();
+  }, [selectedGradeClass]);
 
   const setupWebSocket = async () => {
     if (!user || !classes.length) return;
@@ -226,17 +227,16 @@ export function ExamManagement() {
       }
     };
   };
-  
 
- const handleFetchClasses = async () => {
+  const handleFetchClasses = async () => {
     const token = localStorage.getItem('access_token');
     if (!token) {
       toast.error('No authentication token found');
       return;
     }
 
-    setLoadingSubmissionTab(true)
-    setLoadingGradeTab(true)
+    setLoadingSubmissionTab(true);
+    setLoadingGradeTab(true);
     try {
       const response = await fetch(`${api}/classes/`, {
         headers: {
@@ -262,7 +262,7 @@ export function ExamManagement() {
       setClasses(validClasses);
       if (validClasses.length > 0 && !selectedClass) {
         setSelectedClass(validClasses[0].id);
-        setSelectedGradeClass(validClasses[0].id)
+        setSelectedGradeClass(validClasses[0].id);
       }
       if (validClasses.length === 0) {
         toast.success('No valid classes found after filtering');
@@ -271,9 +271,9 @@ export function ExamManagement() {
       console.error('Error fetching classes:', error);
       toast.error('Failed to fetch classes');
     } finally {
-      setLoading(false)
-      setLoadingSubmissionTab(false)
-      setLoadingGradeTab(false)
+      setLoading(false);
+      setLoadingSubmissionTab(false);
+      setLoadingGradeTab(false);
     }
   };
 
@@ -284,7 +284,7 @@ export function ExamManagement() {
       return;
     }
 
-    setLoadingManageTab(true)
+    setLoadingManageTab(true);
     try {
       setLoading(true);
       const response = await fetch(`${api}/exams/`, {
@@ -306,7 +306,7 @@ export function ExamManagement() {
       toast.error('Failed to fetch exams');
     } finally {
       setLoading(false);
-      setLoadingManageTab(false)
+      setLoadingManageTab(false);
     }
   };
 
@@ -317,7 +317,7 @@ export function ExamManagement() {
       return;
     }
 
-    setLoadingSubmissionTab(true)
+    setLoadingSubmissionTab(true);
     try {
       setLoading(true);
       const response = await fetch(`${api}/submissions/?class_id=${classId}`, {
@@ -340,7 +340,7 @@ export function ExamManagement() {
       toast.error('Failed to fetch submissions');
     } finally {
       setLoading(false);
-      setLoadingSubmissionTab(false)
+      setLoadingSubmissionTab(false);
     }
   };
 
@@ -363,6 +363,25 @@ export function ExamManagement() {
     toast.success('Question added to exam');
   };
 
+  const handleEditQuestion = (question: Question) => {
+    setEditingQuestion({ ...question });
+  };
+
+  const handleSaveQuestion = () => {
+    if (!editingQuestion || !editingQuestion.question || !editingQuestion.marks || !editingQuestion.answerFormat) {
+      toast.error('Please fill in all question fields');
+      return;
+    }
+    setExamForm({
+      ...examForm,
+      questions: examForm.questions.map((q) =>
+        q.id === editingQuestion.id ? { ...editingQuestion } : q
+      )
+    });
+    setEditingQuestion(null);
+    toast.success('Question updated successfully');
+  };
+
   const handleCreateExam = async () => {
     if (!examForm.title || !examForm.duration || !examForm.date || !examForm.passingMarks || !examForm.assignTo.length || !examForm.questions.length) {
       toast.error('Please fill in all required fields and add at least one question');
@@ -370,7 +389,7 @@ export function ExamManagement() {
     }
 
     setLoading(true);
-    setLoadingCreate(true)
+    setLoadingCreate(true);
     const token = localStorage.getItem('access_token');
     if (!token) {
       toast.error('No authentication token found');
@@ -423,7 +442,7 @@ export function ExamManagement() {
       toast.error('Failed to create exam');
     } finally {
       setLoading(false);
-      setLoadingCreate(false)
+      setLoadingCreate(false);
     }
   };
 
@@ -483,7 +502,7 @@ export function ExamManagement() {
     }));
 
     try {
-      setLoadingSubmissionTab(true)
+      setLoadingSubmissionTab(true);
       const response = await fetch(`${api}/submissions/${submission.id}/grade`, {
         method: 'PUT',
         headers: {
@@ -503,7 +522,7 @@ export function ExamManagement() {
       }
 
       if (loadingSubmissionTab) {
-        setGradingSubmission(null)
+        setGradingSubmission(null);
       }
 
       toast.success('Submission graded successfully');
@@ -515,51 +534,51 @@ export function ExamManagement() {
       console.error('Error grading submission:', error);
       toast.error('Failed to grade submission');
     } finally {
-      setLoadingSubmissionTab(false)
+      setLoadingSubmissionTab(false);
     }
   };
 
   const handleFetchGradeStats = async (examId: String) => {
     const token = localStorage.getItem('access_token');
     try {
-      setLoadingGradeTab(true)
+      setLoadingGradeTab(true);
       const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-      } 
-    })
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.detail || "Failed to stats grade")
-    }
-    const data = await response.json()
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to stats grade");
+      }
+      const data = await response.json();
 
-    const total = data.passed.length + data.failed.length;
-    const allScores = [...data.passed, ...data.failed].map(s => s.score)
-    const averageScore = Math.round(allScores.reduce((a, b) => a + b, 0) / total)
+      const total = data.passed.length + data.failed.length;
+      const allScores = [...data.passed, ...data.failed].map(s => s.score);
+      const averageScore = Math.round(allScores.reduce((a, b) => a + b, 0) / total);
 
-    const gradeDist = calculateGradeDistribution(allScores);
+      const gradeDist = calculateGradeDistribution(allScores);
 
-    setGradingStats({
-      totalSubmissions: total,
-      passedTrainees: data.passed.length,
-      failedTrainees: data.failed.length,
-      needsMarking: data.ungraded.length,
-      averageScore: averageScore,
-      gradeDistribution: gradeDist
+      setGradingStats({
+        totalSubmissions: total,
+        passedTrainees: data.passed.length,
+        failedTrainees: data.failed.length,
+        needsMarking: data.ungraded.length,
+        averageScore: averageScore,
+        gradeDistribution: gradeDist
       });
     } catch (error) {
-      console.error('Error', error)
+      console.error('Error', error);
     } finally {
-      setLoadingGradeTab(false)
+      setLoadingGradeTab(false);
     }
-  }
+  };
 
   const fetchExamsForClass = async () => {
     if (!selectedGradeClass) return;
     const token = localStorage.getItem('access_token');
-    setLoadingGradeTab(true)
+    setLoadingGradeTab(true);
     try {
       const response = await fetch(`${api}/exams/${selectedGradeClass}/exams`, {
         headers: {
@@ -571,10 +590,10 @@ export function ExamManagement() {
       setExams(data);
       setSelectedExamId(null);
       setGradingStats(null);
-    } catch (err) {
-      console.error('Error fetching exams for class:', err);
+    } catch (error) {
+      console.error('Error fetching exams for class:', error);
     } finally {
-      setLoadingGradeTab(false)
+      setLoadingGradeTab(false);
     }
   };
 
@@ -628,140 +647,164 @@ export function ExamManagement() {
           </div>
         ) : (
           <Card className='bg-cyan-50'>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <GraduationCap className="w-5 h-5" />
-              <span>Create New Exam</span>
-            </CardTitle>
-            <CardDescription>Design and configure exam parameters</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="examTitle">Exam Title *</Label>
-                <Input
-                  id="examTitle"
-                  value={examForm.title}
-                  onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
-                  placeholder="e.g., Loan Processing Assessment"
-                  disabled={loading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="duration">Duration (minutes) *</Label>
-                <Input
-                  id="duration"
-                  type="number"
-                  value={examForm.duration}
-                  onChange={(e) => setExamForm({ ...examForm, duration: e.target.value })}
-                  placeholder="60"
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="date">Date *</Label>
-                <Input
-                  id="date"
-                  type="datetime-local"
-                  value={examForm.date}
-                  onChange={(e) => setExamForm({ ...examForm, date: e.target.value })}
-                  disabled={loading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="passingMarks">Passing Marks *</Label>
-                <Input
-                  id="passingMarks"
-                  type="number"
-                  value={examForm.passingMarks}
-                  onChange={(e) => setExamForm({ ...examForm, passingMarks: e.target.value })}
-                  placeholder="70"
-                  disabled={loading}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Assign To Classes *</Label>
-              <div className="flex flex-wrap gap-2">
-                {classes.length === 0 && (
-                  <p className="text-sm text-gray-500">No classes available</p>
-                )}
-                {classes.map((classItem) => (
-                  <Badge
-                    key={classItem.id}
-                    variant={examForm.assignTo.includes(classItem.id) ? "default" : "outline"}
-                    className="cursor-pointer"
-                    onClick={() => {
-                      if (loading) return;
-                      const updated = examForm.assignTo.includes(classItem.id)
-                        ? examForm.assignTo.filter(c => c !== classItem.id)
-                        : [...examForm.assignTo, classItem.id];
-                      setExamForm({ ...examForm, assignTo: updated });
-                    }}
-                  >
-                    {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h4 className="font-medium">Add Question</h4>
-              <div className="space-y-2">
-                <Label htmlFor="questionText">Question Text *</Label>
-                <Textarea
-                  id="questionText"
-                  value={currentQuestion.question}
-                  onChange={(e) => setCurrentQuestion({ ...currentQuestion, question: e.target.value })}
-                  placeholder="Enter question..."
-                  rows={2}
-                  disabled={loading}
-                />
-              </div>
+            <CardHeader>
+              <CardTitle className="flex items-center space-x-2">
+                <GraduationCap className="w-5 h-5" />
+                <span>Create New Exam</span>
+              </CardTitle>
+              <CardDescription>Design and configure exam parameters</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="answerFormat">Answer Format *</Label>
-                  <Select
-                    value={currentQuestion.answerFormat}
-                    onValueChange={(value: 'sentence' | 'point') => setCurrentQuestion({ ...currentQuestion, answerFormat: value })}
+                  <Label htmlFor="examTitle">Exam Title *</Label>
+                  <Input
+                    id="examTitle"
+                    value={examForm.title}
+                    onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
+                    placeholder="e.g., Loan Processing Assessment"
                     disabled={loading}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select answer format" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="sentence">Sentence</SelectItem>
-                      <SelectItem value="point">Point Form</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="questionMarks">Marks *</Label>
+                  <Label htmlFor="duration">Duration (minutes) *</Label>
                   <Input
-                    id="questionMarks"
+                    id="duration"
                     type="number"
-                    value={currentQuestion.marks}
-                    onChange={(e) => setCurrentQuestion({ ...currentQuestion, marks: e.target.value })}
-                    placeholder="5"
+                    value={examForm.duration}
+                    onChange={(e) => setExamForm({ ...examForm, duration: e.target.value })}
+                    placeholder="60"
                     disabled={loading}
                   />
                 </div>
               </div>
-              <Button onClick={addQuestion} disabled={loading}>Add Question</Button>
-            </div>
 
-            <div className="flex space-x-2">
-              <Button onClick={handleCreateExam} className="flex-1" disabled={loading}>
-                {loading ? 'Creating...' : 'Create & Assign Exam'}
-              </Button>
-              <Button variant="outline" disabled={loading}>Save as Draft</Button>
-            </div>
-          </CardContent>
-        </Card>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="date">Date *</Label>
+                  <Input
+                    id="date"
+                    type="datetime-local"
+                    value={examForm.date}
+                    onChange={(e) => setExamForm({ ...examForm, date: e.target.value })}
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="passingMarks">Passing Marks *</Label>
+                  <Input
+                    id="passingMarks"
+                    type="number"
+                    value={examForm.passingMarks}
+                    onChange={(e) => setExamForm({ ...examForm, passingMarks: e.target.value })}
+                    placeholder="70"
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Assign To Classes *</Label>
+                <div className="flex flex-wrap gap-2">
+                  {classes.length === 0 && (
+                    <p className="text-sm text-gray-500">No classes available</p>
+                  )}
+                  {classes.map((classItem) => (
+                    <Badge
+                      key={classItem.id}
+                      variant={examForm.assignTo.includes(classItem.id) ? "default" : "outline"}
+                      className="cursor-pointer"
+                      onClick={() => {
+                        if (loading) return;
+                        const updated = examForm.assignTo.includes(classItem.id)
+                          ? examForm.assignTo.filter(c => c !== classItem.id)
+                          : [...examForm.assignTo, classItem.id];
+                        setExamForm({ ...examForm, assignTo: updated });
+                      }}
+                    >
+                      {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <h4 className="font-medium">Questions ({examForm.questions.length})</h4>
+                {examForm.questions.length > 0 ? (
+                  <div className="border rounded-lg p-4 max-h-60 overflow-y-auto">
+                    {examForm.questions.map((question, index) => (
+                      <div key={question.id} className="flex items-center justify-between p-2 border-b last:border-b-0">
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">Question {index + 1}: {question.question}</p>
+                          <p className="text-sm text-gray-600">Format: {question.answerFormat}</p>
+                          <p className="text-sm text-gray-600">Marks: {question.marks}</p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEditQuestion(question)}
+                          disabled={loading}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-600">No questions added yet.</p>
+                )}
+                <h4 className="font-medium">Add Question</h4>
+                <div className="space-y-2">
+                  <Label htmlFor="questionText">Question Text *</Label>
+                  <Textarea
+                    id="questionText"
+                    value={currentQuestion.question}
+                    onChange={(e) => setCurrentQuestion({ ...currentQuestion, question: e.target.value })}
+                    placeholder="Enter question..."
+                    rows={2}
+                    disabled={loading}
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="answerFormat">Answer Format *</Label>
+                    <Select
+                      value={currentQuestion.answerFormat}
+                      onValueChange={(value: 'sentence' | 'point') => setCurrentQuestion({ ...currentQuestion, answerFormat: value })}
+                      disabled={loading}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select answer format" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sentence">Sentence</SelectItem>
+                        <SelectItem value="point">Point Form</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="questionMarks">Marks *</Label>
+                    <Input
+                      id="questionMarks"
+                      type="number"
+                      value={currentQuestion.marks}
+                      onChange={(e) => setCurrentQuestion({ ...currentQuestion, marks: e.target.value })}
+                      placeholder="5"
+                      disabled={loading}
+                    />
+                  </div>
+                </div>
+                <Button onClick={addQuestion} disabled={loading}>Add Question</Button>
+              </div>
+
+              <div className="flex space-x-2">
+                <Button onClick={handleCreateExam} className="flex-1" disabled={loading}>
+                  {loading ? 'Creating...' : 'Create & Assign Exam'}
+                </Button>
+                <Button variant="outline" disabled={loading}>Save as Draft</Button>
+              </div>
+            </CardContent>
+          </Card>
         )
       )}
 
@@ -769,290 +812,289 @@ export function ExamManagement() {
         (loadingManageTab ? (
           <ManageTabLoadingSkeleton /> 
         ) : (
-           <Card className='bg-purple-50'>
-        <CardHeader>
-          <CardTitle>Active Exams</CardTitle>
-          <CardDescription>Monitor and manage assigned exams</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {exams.length === 0 ? (
-              <p className="text-gray-600">No exams available. Create an exam to see it here.</p>
-            ) : (
-              exams.map((exam) => (
-                <div key={exam.id} className="border rounded-lg p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h4 className="font-semibold">{exam.title}</h4>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
-                        <span>Duration: {exam.duration} min</span>
-                        <span>Date: {new Date(exam.date).toLocaleDateString()}</span>
-                        <span>Passing Marks: {exam.passing_marks}</span>
-                        <span>Total Questions: {exam.total_questions}</span>
-                        <span>
-                          Assigned Classes:{' '}
-                          {exam.assign_to?.length > 0
-                            ? exam.assign_to
-                                .map((classId) => {
-                                  const classData = classes.find((cls) => cls.id === classId);
-                                  return classData ? classData.class_id || classId : classId;
-                                })
-                                .join(', ')
-                            : 'None'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex space-x-2 ml-4">
-                      <Button size="sm" variant="outline">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </CardContent>
-      </Card>
-      ))
-    )}
-
-      {activeExamSubTab === 'submissions' && (
-        (loadingSubmissionTab ? (
-            <SubmissionTabLoadingSkeleton />
-        ) : (
-           <Card className='bg-blue-100'>
-          <CardHeader>
-            <CardTitle>Exam Submissions</CardTitle>
-            <CardDescription>Review and manage trainee submissions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {user?.is_admin ? (
+          <Card className='bg-purple-50'>
+            <CardHeader>
+              <CardTitle>Active Exams</CardTitle>
+              <CardDescription>Monitor and manage assigned exams</CardDescription>
+            </CardHeader>
+            <CardContent>
               <div className="space-y-4">
-                <div className="space-y-1">
-                  <Label>Filter by Class</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {classes.map((classItem) => (
-                      <Button
-                        key={classItem.id}
-                        variant={selectedClass === classItem.id ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => {
-                          setSelectedClass(classItem.id);
-                          handleFetchSubmissions(classItem.id);
-                        }}
-                        disabled={loading}
-                      >
-                        {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                {submissions.length === 0 ? (
-                  <p className="text-gray-600">No submissions available for this class.</p>
+                {exams.length === 0 ? (
+                  <p className="text-gray-600">No exams available. Create an exam to see it here.</p>
                 ) : (
-                  submissions.map((submission) => (
-                    <div key={submission.id} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-4">
+                  exams.map((exam) => (
+                    <div key={exam.id} className="border rounded-lg p-4">
+                      <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <div className="flex items-center space-x-3 mb-2">
-                            <h4 className="font-medium">{submission.trainee_name}</h4>
-                            <Badge
-                              variant={
-                                submission.graded ? 'default' :
-                                submission.score === null ? 'destructive' : 'secondary'
-                              }
-                            >
-                              {submission.graded ? 'Graded' : 'Needs Review'}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-gray-600 mb-1">{submission.exam_title}</p>
-                          <div className="flex items-center space-x-4 text-sm text-gray-500">
-                            <span>Submitted: {new Date(submission.submitted_at).toLocaleString()}</span>
-                            <span>Score: {submission.score ?? 'Pending'}</span>
+                          <h4 className="font-semibold">{exam.title}</h4>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                            <span>Duration: {exam.duration} min</span>
+                            <span>Date: {new Date(exam.date).toLocaleDateString()}</span>
+                            <span>Passing Marks: {exam.passing_marks}</span>
+                            <span>Total Questions: {exam.total_questions}</span>
+                            <span>
+                              Assigned Classes:{' '}
+                              {exam.assign_to?.length > 0
+                                ? exam.assign_to
+                                    .map((classId) => {
+                                      const classData = classes.find((cls) => cls.id === classId);
+                                      return classData ? classData.class_id || classId : classId;
+                                    })
+                                    .join(', ')
+                                : 'None'}
+                            </span>
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setGradingSubmission(submission)}
-                          disabled={loading}
-                        >
-                          Mark
-                        </Button>
+                        <div className="flex space-x-2 ml-4">
+                          <Button size="sm" variant="outline">
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))
                 )}
               </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="examSelect">Select Exam *</Label>
-                  <Select
-                    value={submissionForm.exam_id}
-                    onValueChange={(value) => setSubmissionForm({ ...submissionForm, exam_id: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select an exam" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {exams.map((exam) => (
-                        <SelectItem key={exam.id} value={exam.id}>
-                          {exam.title}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Answers *</Label>
-                  {submissionForm.answers.map((answer, index) => (
-                    <div key={index} className="space-y-2">
-                      <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
-                      <Input
-                        id={`answer-${index}`}
-                        placeholder="Question ID"
-                        value={answer.question_id}
-                        onChange={(e) => {
-                          const newAnswers = [...submissionForm.answers];
-                          newAnswers[index].question_id = e.target.value;
-                          setSubmissionForm({ ...submissionForm, answers: newAnswers });
-                        }}
-                      />
-                      <Textarea
-                        placeholder="Answer text"
-                        value={answer.answer_text}
-                        onChange={(e) => {
-                          const newAnswers = [...submissionForm.answers];
-                          newAnswers[index].answer_text = e.target.value;
-                          setSubmissionForm({ ...submissionForm, answers: newAnswers });
-                        }}
-                      />
-                    </div>
-                  ))}
-                  <Button
-                    onClick={() =>
-                      setSubmissionForm({
-                        ...submissionForm,
-                        answers: [...submissionForm.answers, { question_id: '', answer_text: '' }]
-                      })
-                    }
-                  >
-                    Add Answer
-                  </Button>
-                </div>
-                <Button onClick={handleSubmitExam} disabled={loading}>
-                  {loading ? 'Submitting...' : 'Submit Exam'}
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
         ))
       )}
 
-     {activeExamSubTab === 'grading' && (
+      {activeExamSubTab === 'submissions' && (
+        (loadingSubmissionTab ? (
+          <SubmissionTabLoadingSkeleton />
+        ) : (
+          <Card className='bg-blue-100'>
+            <CardHeader>
+              <CardTitle>Exam Submissions</CardTitle>
+              <CardDescription>Review and manage trainee submissions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {user?.is_admin ? (
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <Label>Filter by Class</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {classes.map((classItem) => (
+                        <Button
+                          key={classItem.id}
+                          variant={selectedClass === classItem.id ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => {
+                            setSelectedClass(classItem.id);
+                            handleFetchSubmissions(classItem.id);
+                          }}
+                          disabled={loading}
+                        >
+                          {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  {submissions.length === 0 ? (
+                    <p className="text-gray-600">No submissions available for this class.</p>
+                  ) : (
+                    submissions.map((submission) => (
+                      <div key={submission.id} className="border rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-3 mb-2">
+                              <h4 className="font-medium">{submission.trainee_name}</h4>
+                              <Badge
+                                variant={
+                                  submission.graded ? 'default' :
+                                  submission.score === null ? 'destructive' : 'secondary'
+                                }
+                              >
+                                {submission.graded ? 'Graded' : 'Needs Review'}
+                              </Badge>
+                            </div>
+                            <p className="text-sm text-gray-600 mb-1">{submission.exam_title}</p>
+                            <div className="flex items-center space-x-4 text-sm text-gray-500">
+                              <span>Submitted: {new Date(submission.submitted_at).toLocaleString()}</span>
+                              <span>Score: {submission.score ?? 'Pending'}</span>
+                            </div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setGradingSubmission(submission)}
+                            disabled={loading}
+                          >
+                            Mark
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="examSelect">Select Exam *</Label>
+                    <Select
+                      value={submissionForm.exam_id}
+                      onValueChange={(value) => setSubmissionForm({ ...submissionForm, exam_id: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select an exam" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {exams.map((exam) => (
+                          <SelectItem key={exam.id} value={exam.id}>
+                            {exam.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Answers *</Label>
+                    {submissionForm.answers.map((answer, index) => (
+                      <div key={index} className="space-y-2">
+                        <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
+                        <Input
+                          id={`answer-${index}`}
+                          placeholder="Question ID"
+                          value={answer.question_id}
+                          onChange={(e) => {
+                            const newAnswers = [...submissionForm.answers];
+                            newAnswers[index].question_id = e.target.value;
+                            setSubmissionForm({ ...submissionForm, answers: newAnswers });
+                          }}
+                        />
+                        <Textarea
+                          placeholder="Answer text"
+                          value={answer.answer_text}
+                          onChange={(e) => {
+                            const newAnswers = [...submissionForm.answers];
+                            newAnswers[index].answer_text = e.target.value;
+                            setSubmissionForm({ ...submissionForm, answers: newAnswers });
+                          }}
+                        />
+                      </div>
+                    ))}
+                    <Button
+                      onClick={() =>
+                        setSubmissionForm({
+                          ...submissionForm,
+                          answers: [...submissionForm.answers, { question_id: '', answer_text: '' }]
+                        })
+                      }
+                    >
+                      Add Answer
+                    </Button>
+                  </div>
+                  <Button onClick={handleSubmitExam} disabled={loading}>
+                    {loading ? 'Submitting...' : 'Submit Exam'}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))
+      )}
+
+      {activeExamSubTab === 'grading' && (
         loadingGradeTab ? (
           <GradingTabLoadingSkeleton />
         ) : (
-           <Card className='bg-indigo-100'>
-          <CardHeader>
-            <CardTitle>Grading Center</CardTitle>
-            <CardDescription>Review and finalize exam grades</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-             <div>
-              <Label className="mb-2 block">Select Class</Label>
-              <div className="flex flex-wrap gap-2">
-                {classes.map((cls) => (
-                  <button
-                    key={cls.id}
-                    onClick={() => setSelectedGradeClass(cls.id)}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-                      selectedGradeClass === cls.id
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
-                    }`}
-                  >
-                    {cls.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                  </button>
-                ))}
-              </div>
-            </div>
-              <div>
-                <Label className="mb-2 block mt-4">Select Exam</Label>
-                <div className="flex flex-wrap gap-2">
-                  {exams.map((exam) => (
-                    <button
-                      key={exam.id}
-                      onClick={() => setSelectedExamId(exam.id)}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-                        selectedExamId === exam.id
-                          ? 'bg-purple-600 text-white'
-                          : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
-                      }`}
-                    >
-                      {exam.title}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {gradingStats ? (
-                <div className="space-y-6">
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                    <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-blue-600">{gradingStats.totalSubmissions}</div>
-                      <div className="text-sm text-blue-700">Total Submissions</div>
-                    </div>
-                    <div className="bg-cyan-50 dark:bg-cyan-950/20 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-cyan-600">{gradingStats.passedTrainees}</div>
-                      <div className="text-sm text-cyan-700">Successful</div>
-                    </div>
-                    <div className="bg-red-50 dark:bg-red-950/20 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-red-600">{gradingStats.failedTrainees}</div>
-                      <div className="text-sm text-red-700">Unsuccessful</div>
-                    </div>
-                    <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-orange-600">{gradingStats.needsMarking}</div>
-                      <div className="text-sm text-orange-700">Needs Review</div>
-                    </div>
-                    <div className="bg-purple-50 dark:bg-purple-950/20 p-4 rounded-lg">
-                      <div className="text-2xl font-bold text-purple-600">{gradingStats.averageScore}%</div>
-                      <div className="text-sm text-purple-700">Avg Score</div>
-                    </div>
+          <Card className='bg-indigo-100'>
+            <CardHeader>
+              <CardTitle>Grading Center</CardTitle>
+              <CardDescription>Review and finalize exam grades</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div>
+                  <Label className="mb-2 block">Select Class</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {classes.map((cls) => (
+                      <button
+                        key={cls.id}
+                        onClick={() => setSelectedGradeClass(cls.id)}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+                          selectedGradeClass === cls.id
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
+                        }`}
+                      >
+                        {cls.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                      </button>
+                    ))}
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <h4 className="font-medium mb-3">Grade Distribution</h4>
-                      <div className="space-y-2">
-                        {gradingStats.gradeDistribution.map((item, index) => (
-                          <div key={index} className="flex items-center justify-between">
-                            <span className="text-sm">{item.grade}</span>
-                            <div className="flex items-center space-x-2">
-                              <div className="w-20 bg-gray-200 rounded-full h-2">
-                                <div
-                                  className="bg-blue-500 h-2 rounded-full"
-                                  style={{ width: `${item.percentage}%` }}
-                                ></div>
+                </div>
+                <div>
+                  <Label className="mb-2 block mt-4">Select Exam</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {exams.map((exam) => (
+                      <button
+                        key={exam.id}
+                        onClick={() => setSelectedExamId(exam.id)}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+                          selectedExamId === exam.id
+                            ? 'bg-purple-600 text-white'
+                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
+                        }`}
+                      >
+                        {exam.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {gradingStats ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                      <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-blue-600">{gradingStats.totalSubmissions}</div>
+                        <div className="text-sm text-blue-700">Total Submissions</div>
+                      </div>
+                      <div className="bg-cyan-50 dark:bg-cyan-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-cyan-600">{gradingStats.passedTrainees}</div>
+                        <div className="text-sm text-cyan-700">Successful</div>
+                      </div>
+                      <div className="bg-red-50 dark:bg-red-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-red-600">{gradingStats.failedTrainees}</div>
+                        <div className="text-sm text-red-700">Unsuccessful</div>
+                      </div>
+                      <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-orange-600">{gradingStats.needsMarking}</div>
+                        <div className="text-sm text-orange-700">Needs Review</div>
+                      </div>
+                      <div className="bg-purple-50 dark:bg-purple-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-purple-600">{gradingStats.averageScore}%</div>
+                        <div className="text-sm text-purple-700">Avg Score</div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <h4 className="font-medium mb-3">Grade Distribution</h4>
+                        <div className="space-y-2">
+                          {gradingStats.gradeDistribution.map((item, index) => (
+                            <div key={index} className="flex items-center justify-between">
+                              <span className="text-sm">{item.grade}</span>
+                              <div className="flex items-center space-x-2">
+                                <div className="w-20 bg-gray-200 rounded-full h-2">
+                                  <div
+                                    className="bg-blue-500 h-2 rounded-full"
+                                    style={{ width: `${item.percentage}%` }}
+                                  ></div>
+                                </div>
+                                <span className="text-sm w-8">{item.count}</span>
                               </div>
-                              <span className="text-sm w-8">{item.count}</span>
                             </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <p className="text-gray-600">Select a class and exam to view grading stats.</p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+                ) : (
+                  <p className="text-gray-600">Select a class and exam to view grading stats.</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         )
-       
       )}
 
       {gradingSubmission && (
@@ -1110,54 +1152,108 @@ export function ExamManagement() {
           </DialogContent>
         </Dialog>
       )}
+
+      {editingQuestion && (
+        <Dialog open={!!editingQuestion} onOpenChange={() => setEditingQuestion(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit Question</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="editQuestionText">Question Text *</Label>
+                <Textarea
+                  id="editQuestionText"
+                  value={editingQuestion.question}
+                  onChange={(e) => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
+                  placeholder="Enter question..."
+                  rows={2}
+                  disabled={loading}
+                />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="editAnswerFormat">Answer Format *</Label>
+                  <Select
+                    value={editingQuestion.answerFormat}
+                    onValueChange={(value: 'sentence' | 'point') => setEditingQuestion({ ...editingQuestion, answerFormat: value })}
+                    disabled={loading}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select answer format" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sentence">Sentence</SelectItem>
+                      <SelectItem value="point">Point Form</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="editQuestionMarks">Marks *</Label>
+                  <Input
+                    id="editQuestionMarks"
+                    type="number"
+                    value={editingQuestion.marks}
+                    onChange={(e) => setEditingQuestion({ ...editingQuestion, marks: e.target.value })}
+                    placeholder="5"
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditingQuestion(null)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSaveQuestion} disabled={loading}>
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
 
-
 function GradingTabLoadingSkeleton() {
   return (
-   <Card>
-    <CardHeader>
-      <CardTitle>Grading Center</CardTitle>
-      <CardDescription>Review and finalize exam grades</CardDescription>
-    </CardHeader>
-    <CardContent className="space-y-4">
-
-      <div className="flex flex-wrap gap-2">
-        {[...Array(3)].map((_, idx) => (
-          <Skeleton key={idx} width={100} height={36} borderRadius={8} />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap gap-2 mt-4">
-        {[...Array(5)].map((_, idx) => (
-          <Skeleton key={idx} width={120} height={36} borderRadius={8} />
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4">
-        {[...Array(5)].map((_, idx) => (
-          <div key={idx} className="p-4 rounded-lg bg-gray-100 dark:bg-gray-800">
-            <Skeleton height={28} width={60} />
-            <Skeleton height={14} width={100} className="mt-2" />
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-6 space-y-3">
-        <Skeleton width={160} height={20} />
-        {[...Array(5)].map((_, idx) => (
-          <div key={idx} className="flex items-center gap-20">
-            <Skeleton width={100} height={14} />
-            <Skeleton width={100} height={8} />
-          </div>
-        ))}
-      </div>
-
-    </CardContent>
-  </Card>
-  )
+    <Card>
+      <CardHeader>
+        <CardTitle>Grading Center</CardTitle>
+        <CardDescription>Review and finalize exam grades</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          {[...Array(3)].map((_, idx) => (
+            <Skeleton key={idx} width={100} height={36} borderRadius={8} />
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2 mt-4">
+          {[...Array(5)].map((_, idx) => (
+            <Skeleton key={idx} width={120} height={36} borderRadius={8} />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4">
+          {[...Array(5)].map((_, idx) => (
+            <div key={idx} className="p-4 rounded-lg bg-gray-100 dark:bg-gray-800">
+              <Skeleton height={28} width={60} />
+              <Skeleton height={14} width={100} className="mt-2" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 space-y-3">
+          <Skeleton width={160} height={20} />
+          {[...Array(5)].map((_, idx) => (
+            <div key={idx} className="flex items-center gap-20">
+              <Skeleton width={100} height={14} />
+              <Skeleton width={100} height={8} />
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 function SubmissionTabLoadingSkeleton() {
@@ -1176,7 +1272,6 @@ function SubmissionTabLoadingSkeleton() {
             ))}
           </div>
         </div>
-
         {[...Array(7)].map((_, idx) => (
           <div key={idx} className="border rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
@@ -1208,9 +1303,8 @@ function ManageTabLoadingSkeleton() {
         {[...Array(4)].map((_, idx) => (
           <div key={idx} className="border rounded-lg p-4 space-y-3">
             <div className="flex items-start justify-between">
-              {/* Left: Exam Details */}
               <div className="space-y-2 w-full">
-                <Skeleton width={200} height={20} /> {/* Exam Title */}
+                <Skeleton width={200} height={20} />
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   <Skeleton width={120} height={14} />
                   <Skeleton width={140} height={14} />
@@ -1219,7 +1313,6 @@ function ManageTabLoadingSkeleton() {
                   <Skeleton width={200} height={14} />
                 </div>
               </div>
-              {/* Right: Edit Button */}
               <div className="ml-4">
                 <Skeleton width={36} height={36} borderRadius={8} />
               </div>

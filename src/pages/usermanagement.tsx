@@ -70,6 +70,9 @@ export function UserManagement() {
   const [pageSize] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all"); // Add status filter
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all"); // Add department filter
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -80,7 +83,7 @@ export function UserManagement() {
     class_id: "",
     role: "new_trainee",
     status: "active",
-    password: "", // Add password field
+    password: "",
   });
   const [classes, setClasses] = useState<Class[]>([]);
   const [formLoading, setFormLoading] = useState(false);
@@ -92,19 +95,35 @@ export function UserManagement() {
   }, []);
 
   useEffect(() => {
-    let filteredUsers = allUsers;
+    let filteredUsers = [...allUsers];
+    // Apply search filter
     if (searchQuery) {
-      filteredUsers = allUsers.filter(
+      filteredUsers = filteredUsers.filter(
         (user) =>
           user.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
           user.email.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
+    // Apply status filter
+    if (statusFilter !== "all") {
+      filteredUsers = filteredUsers.filter((user) => user.status === statusFilter);
+    }
+    // Apply department filter
+    if (departmentFilter !== "all") {
+      filteredUsers = filteredUsers.filter((user) => user.traineeType === departmentFilter);
+    }
+    // Sort users by enrolledAt
+    filteredUsers.sort((a, b) => {
+      const dateA = a.enrolledAt ? new Date(a.enrolledAt).getTime() : 0;
+      const dateB = b.enrolledAt ? new Date(b.enrolledAt).getTime() : 0;
+      return sortOrder === "newest" ? dateB - dateA : dateA - dateB;
+    });
     const start = (page - 1) * pageSize;
     const end = start + pageSize;
     setDisplayedUsers(filteredUsers.slice(start, end));
     setTotalPages(Math.ceil(filteredUsers.length / pageSize) || 1);
-  }, [allUsers, page, searchQuery, pageSize]);
+    console.log("Filtered and sorted users:", filteredUsers.map(u => ({ id: u.id, enrolledAt: u.enrolledAt, status: u.status, trainee_type: u.trainee_type })));
+  }, [allUsers, page, searchQuery, sortOrder, statusFilter, departmentFilter, pageSize]);
 
   useEffect(() => {
     if (editingUserId) {
@@ -120,7 +139,7 @@ export function UserManagement() {
             throw new Error(errorData.detail || `Failed to fetch user (status: ${userResponse.status})`);
           }
           const userData = await userResponse.json();
-          console.log("Fetched user data:", userData); // Debug log
+          console.log("Fetched user data:", userData);
           setFormData({
             full_name: userData.full_name || "",
             email: userData.email || "",
@@ -129,7 +148,7 @@ export function UserManagement() {
             class_id: userData.class_id || "",
             role: userData.role || "new_trainee",
             status: userData.status || "active",
-            password: "", // Password not prefilled
+            password: "",
           });
 
           const classesResponse = await fetch(`${api}/classes`, {
@@ -140,7 +159,7 @@ export function UserManagement() {
             throw new Error(errorData.detail || `Failed to fetch classes (status: ${classesResponse.status})`);
           }
           const classesData = await classesResponse.json();
-          console.log("Fetched classes:", classesData); // Debug log
+          console.log("Fetched classes:", classesData);
           setClasses(classesData);
         } catch (error: any) {
           console.error("Fetch error:", error.message);
@@ -159,6 +178,9 @@ export function UserManagement() {
       await fetchAllUsers();
       setPage(1);
       setSearchQuery("");
+      setSortOrder("newest");
+      setStatusFilter("all"); // Reset status filter
+      setDepartmentFilter("all"); // Reset department filter
     } catch (error) {
       console.error("Refresh error:", error);
       toast.error("Failed to refresh users");
@@ -210,62 +232,62 @@ export function UserManagement() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!formData.full_name || !formData.email) {
-    toast.error("Full name and email are required");
-    return;
-  }
-
-  setSubmitting(true);
-  try {
-    const token = localStorage.getItem("access_token");
-    const payload: any = {
-      full_name: formData.full_name,
-      email: formData.email,
-      phone: formData.phone || undefined,
-      trainee_type: formData.traineeType || undefined,
-      class_id: formData.class_id || undefined,
-      role: formData.role,
-      status: formData.status,
-    };
-    if (formData.password) {
-      payload.password = formData.password;
-    }
-    console.log("PATCH payload:", payload); // Debug log
-    const response = await fetch(`${api}/auth/users/${editingUserId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.detail || `Failed to update user (status: ${response.status})`);
+    e.preventDefault();
+    if (!formData.full_name || !formData.email) {
+      toast.error("Full name and email are required");
+      return;
     }
 
-    await fetchAllUsers();
-    toast.success("User updated successfully");
-    setEditingUserId(null);
-    setFormData({
-      full_name: "",
-      email: "",
-      phone: "",
-      traineeType: "",
-      class_id: "",
-      role: "new_trainee",
-      status: "active",
-      password: "",
-    });
-  } catch (error: any) {
-    console.error("Update error:", error.message);
-    toast.error(error.message || "Failed to update user");
-  } finally {
-    setSubmitting(false);
-  }
-};
+    setSubmitting(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      const payload: any = {
+        full_name: formData.full_name,
+        email: formData.email,
+        phone: formData.phone || undefined,
+        trainee_type: formData.traineeType || undefined,
+        class_id: formData.class_id || undefined,
+        role: formData.role,
+        status: formData.status,
+      };
+      if (formData.password) {
+        payload.password = formData.password;
+      }
+      console.log("PATCH payload:", payload);
+      const response = await fetch(`${api}/auth/users/${editingUserId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `Failed to update user (status: ${response.status})`);
+      }
+
+      await fetchAllUsers();
+      toast.success("User updated successfully");
+      setEditingUserId(null);
+      setFormData({
+        full_name: "",
+        email: "",
+        phone: "",
+        traineeType: "",
+        class_id: "",
+        role: "new_trainee",
+        status: "active",
+        password: "",
+      });
+    } catch (error: any) {
+      console.error("Update error:", error.message);
+      toast.error(error.message || "Failed to update user");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleBack = () => {
     setEditingUserId(null);
@@ -277,7 +299,7 @@ export function UserManagement() {
       class_id: "",
       role: "new_trainee",
       status: "active",
-      password: "", 
+      password: "",
     });
   };
 
@@ -447,13 +469,47 @@ export function UserManagement() {
                   Refresh List
                 </button>
               </div>
-              <Input
-                placeholder="Search by name or email"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                className="mt-2 max-w-md"
-              />
+              <div className="flex gap-4 mt-2">
+                <Input
+                  placeholder="Search by name or email"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyPress={(e) => e.key === "Enter" && handleSearch()}
+                  className="max-w-md"
+                />
+                <Select value={statusFilter} onValueChange={(value: "all" | "active" | "disabled") => setStatusFilter(value)}>
+                  <SelectTrigger className="w-32">
+                    <SelectValue placeholder="Filter by status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="disabled">Disabled</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={departmentFilter} onValueChange={(value) => setDepartmentFilter(value)}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Filter by department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Departments</SelectItem>
+                    {traineeTypes.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={sortOrder} onValueChange={(value: "newest" | "oldest") => setSortOrder(value)}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Sort order" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest to Oldest</SelectItem>
+                    <SelectItem value="oldest">Oldest to Newest</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="overflow-x-auto">
