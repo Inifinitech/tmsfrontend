@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/app/context/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import Loading from './loadingcomponents';
 import toast from 'react-hot-toast';
-import { Upload, Edit, BookOpen } from 'lucide-react';
+import { Upload, Edit, BookOpen, Mic } from 'lucide-react';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { EditContentForm } from './editcontentform';
@@ -38,6 +38,20 @@ interface Module {
   lessons: Lesson[];
 }
 
+// type SpeechRecognitionType = typeof window extends { webkitSpeechRecognition: infer T }
+//   ? T extends new () => SpeechRecognition ? InstanceType<T> : never
+//   : never;
+
+// interface Window {
+//   webkitSpeechRecognition?: typeof SpeechRecognition;
+//   SpeechRecognition?: typeof SpeechRecognition;
+// }
+
+// const SpeechRecognition =
+//   typeof window !== 'undefined' &&
+//   (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+
 export function ContentManagement() {
   const { user, loading } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState('materials');
@@ -46,6 +60,8 @@ export function ContentManagement() {
   const [loadingMaterials, setLoadingMaterials] = useState(false)
   const [loadingLessons, setLoadingLessons] = useState(false)
   const [loadingCreate, setLoadingCreate] = useState(false)
+  const recognitionRef = useRef<SpeechRecognitionType | null>(null);
+  const [isListening, setIsListening] = useState(false);
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
@@ -313,6 +329,46 @@ export function ContentManagement() {
     { id: 3, name: 'QA Specialist Path', modules: 4, trainees: 3, completion: '92%' },
   ];
 
+  //   useEffect(() => {
+  //   if (SpeechRecognition) {
+  //     recognitionRef.current = new SpeechRecognition();
+  //     recognitionRef.current.continuous = true;
+  //     recognitionRef.current.interimResults = true;
+  //     recognitionRef.current.lang = 'en-US';
+
+  //     recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
+  //       let interimTranscript = '';
+  //       for (let i = event.resultIndex; i < event.results.length; i++) {
+  //         const transcript = event.results[i][0].transcript;
+  //         if (event.results[i].isFinal) {
+  //           setLessonForm((prev) => ({
+  //             ...prev,
+  //             content: prev.content + ' ' + transcript.trim(),
+  //           }));
+  //         } else {
+  //           interimTranscript += transcript;
+  //         }
+  //       }
+  //     };
+
+  //     recognitionRef.current.onerror = (e) => {
+  //       console.error("Speech Recognition Error:", e);
+  //       setIsListening(false);
+  //     };
+  //   }
+  // }, []);
+
+  // const toggleListening = () => {
+  //   if (!recognitionRef.current) return;
+  //   if (isListening) {
+  //     recognitionRef.current.stop();
+  //     setIsListening(false);
+  //   } else {
+  //     recognitionRef.current.start();
+  //     setIsListening(true);
+  //   }
+  // };
+
   return (
     <div className="space-y-6">
       {editingContent ? (
@@ -535,6 +591,18 @@ export function ContentManagement() {
                       placeholder="Enter lesson content in Markdown..."
                       rows={6}
                     />
+                    {/* <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant={isListening ? 'destructive' : 'outline'}
+                        onClick={toggleListening}
+                        className="flex items-center gap-2"
+                      >
+                        <Mic className="w-4 h-4" />
+                        {isListening ? 'Stop Listening' : 'Start Speaking'}
+                      </Button>
+                      {isListening && <span className="text-sm text-gray-500">Listening…</span>}
+                    </div> */}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -57,7 +57,7 @@ export function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }
   });
   const [loadingUpdate, setLoadingUpdate] = useState(false)
 
-  const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
 
   const generateSlug = (title: string) => {

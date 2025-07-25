@@ -45,6 +45,18 @@ export interface LMSState {
   currentLesson: Lesson | null;
 }
 
+export interface Announcement {
+  id: string;
+  title: string;
+  message: string;
+  content: string;
+  recipients: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  created_at: string;
+  expires_at: string;
+  created_by: string;
+}
+
 interface Question {
   id: string;
   question: string;

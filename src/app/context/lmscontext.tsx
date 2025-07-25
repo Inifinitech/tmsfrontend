@@ -222,7 +222,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const wsUrl = `${api.replace('http', 'ws')}/ws/class/${user.class_id}?token=${token}`;
+    const wsUrl = `${'http://68.183.99.101'.replace('http', 'ws')}/ws/class/${user.class_id}?token=${token}`;
     wsRef.current = new WebSocket(wsUrl);
     let opened = false;
 

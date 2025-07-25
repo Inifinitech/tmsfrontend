@@ -182,8 +182,8 @@ export function ExamManagement() {
     }
 
     const wsUrl = user.is_admin
-      ? `${api.replace('http', 'ws')}/ws/admin?token=${token}`
-      : `${api.replace('http', 'ws')}/ws/class/${selectedClass || classes[0].id}?token=${token}`;
+      ? `${'http://68.183.99.101'.replace('http', 'ws')}/ws/admin?token=${token}`
+      : `${'http://68.183.99.101'.replace('http', 'ws')}/ws/class/${selectedClass || classes[0].id}?token=${token}`;
 
     wsRef.current = new WebSocket(wsUrl);
 

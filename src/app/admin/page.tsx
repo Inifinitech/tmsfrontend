@@ -39,7 +39,7 @@ export default function AdminDashboard() {
   const [isLoadingModules, setIsLoadingModules] = useState(true);
   const [loadingCreate, setLoadingCreate] = useState(false)
   const router = useRouter();
-  const api = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   const traineeRoles = [
     { value: 'admin', label: 'Admin'},

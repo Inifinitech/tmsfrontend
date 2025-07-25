@@ -9,22 +9,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'react-hot-toast';
 import Loading from './loadingcomponents';
-
-interface Announcement {
-  id: string;
-  title: string;
-  message: string;
-  recipients: string;
-  priority: 'low' | 'normal' | 'high' | 'urgent';
-  created_at: string;
-  expires_at: string;
-  created_by: string;
-}
+import { Announcement } from '@/app/types';
 
 export function Communications() {
   const [announcementForm, setAnnouncementForm] = useState({
     title: '',
     message: '',
+    content: '',
     recipients: 'all',
     priority: 'normal',
     time_span: 1
@@ -85,6 +76,7 @@ export function Communications() {
       setAnnouncementForm({
         title: '',
         message: '',
+        content: '',
         recipients: 'all',
         priority: 'normal',
         time_span: 1
@@ -132,6 +124,14 @@ export function Communications() {
             <Textarea
               value={announcementForm.message}
               onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+            />
+          </div>
+          <div>
+            <Label>Content (Markdown supported)</Label>
+            <Textarea
+              value={announcementForm.content}
+              onChange={(e) => setAnnouncementForm({ ...announcementForm, content: e.target.value })}
+              placeholder="Optional detailed content..."
             />
           </div>
           <div>
