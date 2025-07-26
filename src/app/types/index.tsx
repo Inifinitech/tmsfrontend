@@ -53,6 +53,7 @@ export interface Announcement {
   recipients: string;
   priority: 'low' | 'normal' | 'high' | 'urgent';
   created_at: string;
+  time_span: number;
   expires_at: string;
   created_by: string;
 }

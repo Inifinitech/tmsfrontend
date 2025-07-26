@@ -5,11 +5,24 @@ import { Announcement } from "@/app/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { MarkdownRenderer } from "./markdownrenderer";
+import { ChevronLeft } from "lucide-react";
+import { useAuth } from "@/app/context/auth";
 
 export function NotificationPanel({ announcements }: { announcements: Announcement[] }) {
+  const { user } = useAuth();
   const [openContentId, setOpenContentId] = useState<string | null>(null);
+  const [currentContent, setCurrentContent] = useState<string>("");
 
-  if (!announcements.length) {
+  // Filter announcements based on user traineeType and role
+  const filteredAnnouncements = announcements.filter((a) => {
+    if (!user) return false; // No user, show nothing
+    if (user.role === "admin" || user.role === "super_admin") return true; // Admins see all
+    if (a.recipients === "all") return true; // Everyone sees "all" announcements
+    return a.recipients === user.traineeType; // Match traineeType
+  });
+
+  if (!filteredAnnouncements.length) {
     return (
       <Card className="mt-4">
         <CardHeader>
@@ -18,14 +31,68 @@ export function NotificationPanel({ announcements }: { announcements: Announceme
       </Card>
     );
   }
-  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http:localhost:8000'
+
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+
+  const handleViewMore = async (announcement: Announcement) => {
+    if (!announcement.content?.includes('<')) {
+      // Fetch HTML content if raw
+      try {
+        const token = localStorage.getItem('access_token');
+        const response = await fetch(
+          `${api}/announcements/${announcement.id}?render=html`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          announcements.find((ann) => ann.id === announcement.id)!.content = data.content;
+          setCurrentContent(data.content);
+          setOpenContentId(announcement.id);
+        }
+      } catch (error) {
+        console.error('Failed to fetch announcement content:', error);
+        setCurrentContent(announcement.content || "");
+        setOpenContentId(announcement.id);
+      }
+    } else {
+      setCurrentContent(announcement.content || "");
+      setOpenContentId(announcement.id);
+    }
+  };
+
+  const handleBack = () => {
+    setOpenContentId(null);
+    setCurrentContent("");
+  };
+
+  if (openContentId) {
+    const selectedAnnouncement = filteredAnnouncements.find((a) => a.id === openContentId);
+    return (
+      <div>
+        <div className="mb-4">
+          <Button
+            variant="link"
+            size="sm"
+            className="text-blue-600 dark:text-blue-400 px-0"
+            onClick={handleBack}
+          >
+            <ChevronLeft />
+            Back to Announcements
+          </Button>
+        </div>
+        <div className="min-h-[80vh]">
+          <MarkdownRenderer content={currentContent} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 mt-4">
-      {announcements.map((a) => {
+      {filteredAnnouncements.map((a) => {
         const hasContent = !!a.content?.trim();
-        const isOpen = openContentId === a.id;
-
         return (
           <Card
             key={a.id}
@@ -51,56 +118,16 @@ export function NotificationPanel({ announcements }: { announcements: Announceme
             </CardHeader>
             <CardContent>
               <p className="text-sm text-gray-700 dark:text-gray-300">{a.message}</p>
-
               {hasContent && (
                 <div className="mt-2">
-                  {!isOpen ? (
-                    <Button
-                      variant="link"
-                      size="sm"
-                      className="text-blue-600 dark:text-blue-400 px-0"
-                      onClick={async () => {
-                        if (!a.content.includes('<')) {
-                          // Fetch HTML content if raw
-                          try {
-                            const token = localStorage.getItem('access_token')
-                            const response = await fetch(
-                              `${api}/announcements/${a.id}?render=html`,
-                              {
-                                headers: { Authorization: `Bearer ${token}` },
-                              }
-                            );
-                            if (response.ok) {
-                              const data = await response.json();
-                              announcements.find((ann) => ann.id === a.id)!.content = data.content;
-                              setOpenContentId(a.id);
-                            }
-                          } catch (error) {
-                            console.error('Failed to fetch announcement content:', error);
-                          }
-                        } else {
-                          setOpenContentId(a.id);
-                        }
-                      }}
-                    >
-                      View More
-                    </Button>
-                  ) : (
-                    <>
-                      <div
-                        className="prose prose-sm max-w-none mt-2"
-                        dangerouslySetInnerHTML={{ __html: a.content || "" }}
-                      />
-                      <Button
-                        variant="link"
-                        size="sm"
-                        className="text-red-600 dark:text-red-400 px-0 mt-2"
-                        onClick={() => setOpenContentId(null)}
-                      >
-                        Hide
-                      </Button>
-                    </>
-                  )}
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="text-blue-600 dark:text-blue-400 px-0"
+                    onClick={() => handleViewMore(a)}
+                  >
+                    View More
+                  </Button>
                 </div>
               )}
             </CardContent>

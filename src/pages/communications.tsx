@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'react-hot-toast';
 import Loading from './loadingcomponents';
 import { Announcement } from '@/app/types';
+import { Pencil, Trash2 } from 'lucide-react';
 
 export function Communications() {
   const [announcementForm, setAnnouncementForm] = useState({
@@ -20,7 +21,9 @@ export function Communications() {
     priority: 'normal',
     time_span: 1
   });
-
+  const [editAnnouncementId, setEditAnnouncementId] = useState<string | null>(null);
+  const [deleteAnnouncementId, setDeleteAnnouncementId] = useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -73,20 +76,105 @@ export function Communications() {
       }
 
       toast.success("Announcement sent successfully.");
-      setAnnouncementForm({
-        title: '',
-        message: '',
-        content: '',
-        recipients: 'all',
-        priority: 'normal',
-        time_span: 1
-      });
+      resetForm();
       fetchAnnouncements();
     } catch (error: any) {
-      toast.error(error.message || "Something went wrong.");
+      toast.error('Something went wrong.');
+      console.error(error.message);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const updateAnnouncement = async () => {
+    if (!editAnnouncementId) return;
+    if (!announcementForm.title || !announcementForm.message || !announcementForm.time_span) {
+      toast.error("Please fill in all required fields.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const response = await fetch(`${api}/announcements/${editAnnouncementId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(announcementForm)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to update announcement.");
+      }
+
+      toast.success("Announcement updated successfully.");
+      resetForm();
+      fetchAnnouncements();
+    } catch (error: any) {
+      toast.error("Something went wrong.");
+      console.error(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const deleteAnnouncement = async () => {
+    if (!deleteAnnouncementId) return;
+    try {
+      setSubmitting(true);
+      const response = await fetch(`${api}/announcements/${deleteAnnouncementId}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to delete announcement.");
+      }
+
+      toast.success("Announcement deleted successfully.");
+      setShowDeleteModal(false);
+      setDeleteAnnouncementId(null);
+      fetchAnnouncements();
+    } catch (error: any) {
+      toast.error("Something went wrong.");
+      console.error(error.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setAnnouncementForm({
+      title: '',
+      message: '',
+      content: '',
+      recipients: 'all',
+      priority: 'normal',
+      time_span: 1
+    });
+    setEditAnnouncementId(null);
+  };
+
+  const handleEdit = (announcement: Announcement) => {
+    setAnnouncementForm({
+      title: announcement.title,
+      message: announcement.message,
+      content: announcement.content || '',
+      recipients: announcement.recipients || 'all',
+      priority: announcement.priority,
+      time_span: announcement.time_span || 1
+    });
+    setEditAnnouncementId(announcement.id);
+  };
+
+  const handleDelete = (announcementId: string) => {
+    setDeleteAnnouncementId(announcementId);
+    setShowDeleteModal(true);
   };
 
   const getPriorityColor = (priority: string) => {
@@ -108,7 +196,7 @@ export function Communications() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Send Announcement</CardTitle>
+          <CardTitle>{editAnnouncementId ? 'Edit Announcement' : 'Send Announcement'}</CardTitle>
           <CardDescription>Communicate with trainees via internal messages.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -171,9 +259,19 @@ export function Communications() {
               }
             />
           </div>
-          <Button onClick={sendAnnouncement} disabled={submitting}>
-            {submitting ? 'Sending...' : 'Send'}
-          </Button>
+          <div className="flex space-x-2">
+            <Button
+              onClick={editAnnouncementId ? updateAnnouncement : sendAnnouncement}
+              disabled={submitting}
+            >
+              {submitting ? 'Processing...' : editAnnouncementId ? 'Update' : 'Send'}
+            </Button>
+            {editAnnouncementId && (
+              <Button variant="outline" onClick={resetForm} disabled={submitting}>
+                Cancel
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -197,9 +295,29 @@ export function Communications() {
               >
                 <div className="flex items-center justify-between">
                   <h4 className="text-lg font-semibold">{announcement.title}</h4>
-                  <Badge className={getPriorityColor(announcement.priority)}>
-                    {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)}
-                  </Badge>
+                  <div className="flex items-center space-x-2">
+                    <Badge className={getPriorityColor(announcement.priority)}>
+                      {announcement.priority.charAt(0).toUpperCase() + announcement.priority.slice(1)}
+                    </Badge>
+                    <div className='flex'>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="text-blue-600 dark:text-blue-400"
+                      onClick={() => handleEdit(announcement)}
+                    >
+                      <Pencil />
+                    </Button>
+                    <Button
+                      variant="link"
+                      size="sm"
+                      className="text-red-600 dark:text-red-400"
+                      onClick={() => handleDelete(announcement.id)}
+                    >
+                      <Trash2 />
+                    </Button>
+                    </div>
+                  </div>
                 </div>
                 <p className="text-sm">{announcement.message}</p>
                 <p className="text-xs text-muted-foreground">
@@ -214,6 +332,35 @@ export function Communications() {
           )}
         </CardContent>
       </Card>
+
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/80 bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+              Confirm Deletion
+            </h3>
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              Are you sure you want to delete this announcement? This action cannot be undone.
+            </p>
+            <div className="flex justify-end space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteModal(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={deleteAnnouncement}
+                disabled={submitting}
+              >
+                {submitting ? 'Deleting...' : 'Confirm'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
