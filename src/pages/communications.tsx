@@ -11,6 +11,7 @@ import { toast } from 'react-hot-toast';
 import Loading from './loadingcomponents';
 import { Announcement } from '@/app/types';
 import { Pencil, Trash2 } from 'lucide-react';
+import { Select, SelectValue, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 
 export function Communications() {
   const [announcementForm, setAnnouncementForm] = useState({
@@ -29,6 +30,19 @@ export function Communications() {
   const [submitting, setSubmitting] = useState(false);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+
+  const traineeTypes = [
+    {value: 'all', label: 'All'},
+    { value: 'loan_officer', label: 'Loan Officer' },
+    { value: 'collection_officer', label: 'Collection Officer'},
+    { value: 'team_leader', label: 'Team Leader' },
+    { value: 'quality_assurance', label: 'Quality Assurance' },
+    { value: 'bdo', label: 'BDO'},
+    { value: 'operations', label: 'Operations' },
+    { value: 'finance', label: 'Finance'},
+    { value: 'call_center', label: 'Call Center'},
+    { value: 'regional_manager', label: 'Regional Manager'},
+  ]
 
   const fetchAnnouncements = async () => {
     setLoading(true);
@@ -224,16 +238,21 @@ export function Communications() {
           </div>
           <div>
             <Label>Recipients</Label>
-            <select
-              className="w-full border border-gray-300 rounded-md p-2"
+            <Select
               value={announcementForm.recipients}
-              onChange={(e) => setAnnouncementForm({ ...announcementForm, recipients: e.target.value })}
+              onValueChange={(value) => setAnnouncementForm({ ...announcementForm, recipients: value })}
             >
-              <option value="all">All</option>
-              <option value="loan_officer">Loan Officers</option>
-              <option value="field_officer">Field Officers</option>
-              <option value="teller">Tellers</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue placeholder="Select recipient group" />
+              </SelectTrigger>
+              <SelectContent>
+                {traineeTypes.map((r) => (
+                  <SelectItem key={r.label} value={r.value}>
+                    {r.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label>Priority</Label>
