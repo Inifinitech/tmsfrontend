@@ -1,22 +1,17 @@
+// src/app/layout.tsx
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/auth";
 import { LMSProvider } from "./context/lmscontext";
-
-// const geistSans = Geist({
-//   variable: "--font-geist-sans",
-//   subsets: ["latin"],
-// });
-
-// const geistMono = Geist_Mono({
-//   variable: "--font-geist-mono",
-//   subsets: ["latin"],
-// });
+import SplashWrapper from "@/components/splashwrapper";
 
 export const metadata: Metadata = {
   title: "Newark TMS",
   description: "Newark Frontiers",
+  icons: {
+    icon: "/newark-svg.png",
+  },
 };
 
 export default function RootLayout({
@@ -26,14 +21,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className=""
-        suppressHydrationWarning={true}
-      >
+      <body suppressHydrationWarning={true}>
         <AuthProvider>
-          <Toaster position="top-right"/>
           <LMSProvider>
-          {children}
+            <SplashWrapper>
+              <Toaster position="top-right" />
+              {children}
+            </SplashWrapper>
           </LMSProvider>
         </AuthProvider>
       </body>
