@@ -5,11 +5,11 @@ import { Announcement } from "@/app/types";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MarkdownRenderer } from "./markdownrenderer";
+import MarkdownRenderer from "./markdownrenderer";
 import { ChevronLeft } from "lucide-react";
 import { useAuth } from "@/app/context/auth";
 
-export function NotificationPanel({ 
+export default function NotificationPanel({ 
   announcements, 
   markAsRead, 
   setAnnouncements 

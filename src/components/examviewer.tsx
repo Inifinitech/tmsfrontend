@@ -7,7 +7,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { toast } from "react-hot-toast"
 import { Clock, BookOpen } from "lucide-react"
 import { useExamSecurity } from "@/hooks/use-exam-security"
-import Loading from "./loadingcomponents"
+import Loading from "./pages/loadingcomponents"
 
 interface Question {
   id: string

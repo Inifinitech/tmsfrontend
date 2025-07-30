@@ -14,14 +14,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import Loading from '@/pages/loadingcomponents';
-import { UserManagement } from '@/pages/usermanagement';
-import { ContentManagement } from '@/pages/contentmanagement';
-import { ExamManagement } from '@/pages/exammanagement';
-import { Communications } from '@/pages/communications';
+import Loading from '@/components/pages/loadingcomponents';
+import UserManagement from '@/components/pages/usermanagement';
+import ContentManagement from '@/components/pages/contentmanagement';
+import ExamManagement from '@/components/pages/exammanagement';
+import Communications from '@/components/pages/communications';
 
 export default function AdminDashboard() {
-  const { signUp, users, user, allUsers, fetchAllUsers } = useAuth();
+  const { signUp, user, allUsers, fetchAllUsers } = useAuth();
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -60,9 +60,6 @@ export default function AdminDashboard() {
   ]
 
   const trainees = allUsers;
-  const loanofficers_count = allUsers.filter(user => user.traineeType === 'loan_officer');
-  const teamleaders_count = allUsers.filter(user => user.traineeType === 'team_leader');
-  const quality_assurance_count = allUsers.filter(user => user.traineeType === 'quality_assurance');
 
   useEffect(() => {
     const fetchModuleCounts = async () => {
@@ -136,7 +133,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (token && (user?.role === "admin" || user?.role === "super_admin")) {
-      fetchAllUsers(token);
+      fetchAllUsers();
     }
   }, [user]);
 
@@ -177,8 +174,20 @@ export default function AdminDashboard() {
     return null;
   }
 
+  const traineeTypeStyles = {
+    loan_officer: { bg: 'bg-indigo-100', text: 'text-indigo-600', Icon: Banknote },
+    collection_officer: { bg: 'bg-purple-100', text: 'text-purple-600', Icon: Book },
+    team_leader: { bg: 'bg-cyan-100', text: 'text-cyan-600', Icon: Star },
+    quality_assurance: { bg: 'bg-teal-100', text: 'text-teal-600', Icon: BadgeCheck },
+    bdo: { bg: 'bg-blue-100', text: 'text-blue-600', Icon: Users },
+    operations: { bg: 'bg-green-100', text: 'text-green-600', Icon: Cog },
+    finance: { bg: 'bg-yellow-100', text: 'text-yellow-600', Icon: Banknote },
+    call_center: { bg: 'bg-red-100', text: 'text-red-600', Icon: MessageSquare },
+    regional_manager: { bg: 'bg-orange-100', text: 'text-orange-600', Icon: GraduationCap },
+  };
+
   return (
-    <div className="w förslag: full bg-gray-200/80 dark:bg-gray-900 p-6">
+    <div className="w-full bg-gray-200/80 dark:bg-gray-900 p-6">
       <div className="space-y-6">
         
         <div className="flex items-center space-x-3 mb-8">
@@ -272,54 +281,23 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
               </div>
-
-              {/* <div>
-                <Card className="bg-purple-100 text-purple-600">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-sm md:text-2xl font-medium">Active Courses</CardTitle>
-                    <Book className="lg:block hidden h-6 w-6 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{isLoadingModules ? '...' : Object.values(moduleCounts).reduce((sum, count) => sum + count, 0)}</div>
-                  </CardContent>
-                </Card>
-              </div> */}
-
-              <div>
-                <Card className="bg-indigo-100 text-indigo-600">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-sm md:text-2xl font-medium">Loan Officers</CardTitle>
-                    <Banknote className="lg:block hidden h-6 w-6 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{loanofficers_count.length}</div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div>
-                <Card className="bg-cyan-100 text-cyan-600">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-sm md:text-2xl font-medium">Team Leaders</CardTitle>
-                    <Star className="lg:block hidden h-6 w-6 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{teamleaders_count.length}</div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div>
-                <Card className="bg-teal-100 text-teal-600">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-sm md:text-2xl font-medium">Quality Assurance</CardTitle>
-                    <BadgeCheck className="lg:block hidden h-6 w-6 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{quality_assurance_count.length}</div>
-                  </CardContent>
-                </Card>
-              </div>
+              {traineeTypes.map((type) => {
+                const count = allUsers.filter(user => user.traineeType === type.value).length;
+                const { bg, text, Icon } = traineeTypeStyles[type.value as keyof typeof traineeTypeStyles];
+                return (
+                  <div key={type.value}>
+                    <Card className={`${bg} ${text}`}>
+                      <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                        <CardTitle className="text-sm md:text-2xl font-medium">{type.label}</CardTitle>
+                        <Icon className="lg:block hidden h-6 w-6 text-muted-foreground" />
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-2xl font-bold">{count}</div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                );
+              })}
             </div>
 
             <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>

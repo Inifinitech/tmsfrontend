@@ -14,54 +14,17 @@ import toast from 'react-hot-toast';
 import { Upload, Edit, BookOpen, Mic } from 'lucide-react';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import { EditContentForm } from './editcontentform';
+import EditContentForm from './editcontentform';
+import { Lesson, Module } from '@/app/types';
 
-interface Lesson {
-  id: string;
-  title: string;
-  slug: string;
-  content: string;
-  module_id: string;
-  order: number;
-  estimatedTime: number;
-  requiredFor: string[];
-}
-
-interface Module {
-  id: string;
-  title: string;
-  slug: string;
-  description: string;
-  type: string;
-  requiredFor: string[];
-  order: number;
-  lessons: Lesson[];
-}
-
-// type SpeechRecognitionType = typeof window extends { webkitSpeechRecognition: infer T }
-//   ? T extends new () => SpeechRecognition ? InstanceType<T> : never
-//   : never;
-
-// interface Window {
-//   webkitSpeechRecognition?: typeof SpeechRecognition;
-//   SpeechRecognition?: typeof SpeechRecognition;
-// }
-
-// const SpeechRecognition =
-//   typeof window !== 'undefined' &&
-//   (window.SpeechRecognition || window.webkitSpeechRecognition);
-
-
-export function ContentManagement() {
-  const { user, loading } = useAuth();
+export default function ContentManagement() {
+  const { user } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState('materials');
   const [existingMaterials, setExistingMaterials] = useState<Module[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false)
   const [loadingLessons, setLoadingLessons] = useState(false)
   const [loadingCreate, setLoadingCreate] = useState(false)
-  const recognitionRef = useRef<SpeechRecognitionType | null>(null);
-  const [isListening, setIsListening] = useState(false);
   const [uploadForm, setUploadForm] = useState({
     title: '',
     description: '',
@@ -72,7 +35,7 @@ export function ContentManagement() {
     title: '',
     content: '',
     module: '',
-    estimatedTime: '',
+    estimated_time: '',
     requiredFor: [] as string[],
   });
   const [editingContent, setEditingContent] = useState<{ type: 'module' | 'lesson'; data: Module | Lesson } | null>(null);
@@ -244,7 +207,7 @@ export function ContentManagement() {
       content: lessonForm.content,
       module_id: lessonForm.module,
       order: lessons.filter((l) => l.module_id === lessonForm.module).length + 1,
-      estimated_time: parseInt(lessonForm.estimatedTime) || 0,
+      estimated_time: parseInt(lessonForm.estimated_time) || 0,
       required_for: lessonForm.requiredFor.length > 0 ? lessonForm.requiredFor : ['all'],
     };
 
@@ -285,7 +248,7 @@ export function ContentManagement() {
         title: '',
         content: '',
         module: lessonForm.module,
-        estimatedTime: '',
+        estimated_time: '',
         requiredFor: [],
       });
     } catch (error: any) {
@@ -323,51 +286,11 @@ export function ContentManagement() {
     setEditingContent(null);
   };
 
-  const learningPaths = [
-    { id: 1, name: 'Loan Officer Path', modules: 6, trainees: 12, completion: '78%' },
-    { id: 2, name: 'Team Leader Path', modules: 5, trainees: 5, completion: '85%' },
-    { id: 3, name: 'QA Specialist Path', modules: 4, trainees: 3, completion: '92%' },
-  ];
-
-  //   useEffect(() => {
-  //   if (SpeechRecognition) {
-  //     recognitionRef.current = new SpeechRecognition();
-  //     recognitionRef.current.continuous = true;
-  //     recognitionRef.current.interimResults = true;
-  //     recognitionRef.current.lang = 'en-US';
-
-  //     recognitionRef.current.onresult = (event: SpeechRecognitionEvent) => {
-  //       let interimTranscript = '';
-  //       for (let i = event.resultIndex; i < event.results.length; i++) {
-  //         const transcript = event.results[i][0].transcript;
-  //         if (event.results[i].isFinal) {
-  //           setLessonForm((prev) => ({
-  //             ...prev,
-  //             content: prev.content + ' ' + transcript.trim(),
-  //           }));
-  //         } else {
-  //           interimTranscript += transcript;
-  //         }
-  //       }
-  //     };
-
-  //     recognitionRef.current.onerror = (e) => {
-  //       console.error("Speech Recognition Error:", e);
-  //       setIsListening(false);
-  //     };
-  //   }
-  // }, []);
-
-  // const toggleListening = () => {
-  //   if (!recognitionRef.current) return;
-  //   if (isListening) {
-  //     recognitionRef.current.stop();
-  //     setIsListening(false);
-  //   } else {
-  //     recognitionRef.current.start();
-  //     setIsListening(true);
-  //   }
-  // };
+  // const learningPaths = [
+  //   { id: 1, name: 'Loan Officer Path', modules: 6, trainees: 12, completion: '78%' },
+  //   { id: 2, name: 'Team Leader Path', modules: 5, trainees: 5, completion: '85%' },
+  //   { id: 3, name: 'QA Specialist Path', modules: 4, trainees: 3, completion: '92%' },
+  // ];
 
   return (
     <div className="space-y-6">
@@ -583,7 +506,7 @@ export function ContentManagement() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="lesson-content">Content (Markdown) *</Label>
+                    <Label htmlFor="lesson-content">Content*</Label>
                     <Textarea
                       id="lesson-content"
                       value={lessonForm.content}
@@ -591,18 +514,6 @@ export function ContentManagement() {
                       placeholder="Enter lesson content in Markdown..."
                       rows={6}
                     />
-                    {/* <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant={isListening ? 'destructive' : 'outline'}
-                        onClick={toggleListening}
-                        className="flex items-center gap-2"
-                      >
-                        <Mic className="w-4 h-4" />
-                        {isListening ? 'Stop Listening' : 'Start Speaking'}
-                      </Button>
-                      {isListening && <span className="text-sm text-gray-500">Listening…</span>}
-                    </div> */}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -611,8 +522,8 @@ export function ContentManagement() {
                       <Input
                         id="lesson-time"
                         type="number"
-                        value={lessonForm.estimatedTime}
-                        onChange={(e) => setLessonForm({ ...lessonForm, estimatedTime: e.target.value })}
+                        value={lessonForm.estimated_time}
+                        onChange={(e) => setLessonForm({ ...lessonForm, estimated_time: e.target.value })}
                         placeholder="30"
                       />
                     </div>
@@ -692,127 +603,6 @@ export function ContentManagement() {
               </Card>
             </div>
           )}
-
-          {/* Learning Paths Tab
-          {activeSubTab === 'paths' && (
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Target className="w-5 h-5" />
-                    <span>Custom Learning Paths</span>
-                  </CardTitle>
-                  <CardDescription>Create and manage role-specific training sequences</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <Button className="mb-4">
-                      <Plus className="w-4 h-4 mr-2" />
-                      Create New Learning Path
-                    </Button>
-
-                    {learningPaths.map((path) => (
-                      <div key={path.id} className="flex items-center justify-between p-4 border rounded-lg">
-                        <div>
-                          <h4 className="font-medium">{path.name}</h4>
-                          <div className="flex items-center space-x-4 text-sm text-gray-500 mt-1">
-                            <span>{path.modules} modules</span>
-                            <span>•</span>
-                            <span>{path.trainees} trainees</span>
-                            <span>•</span>
-                            <span>{path.completion} avg completion</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Button size="sm" variant="outline">Edit</Button>
-                          <Button size="sm" variant="outline">Assign</Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )} */}
-
-          {/* Assignments Tab */}
-          {/* {activeSubTab === 'schedule' && (
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <Calendar className="w-5 h-5" />
-                    <span>Training Assignments</span>
-                  </CardTitle>
-                  <CardDescription>Schedule and manage training deadlines</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-4">
-                      <h4 className="font-medium">Create Assignment</h4>
-                      <div className="space-y-3">
-                        <div>
-                          <Label>Training Module</Label>
-                          <Select>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select module" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {existingMaterials.map((module) => (
-                                <SelectItem key={module.id} value={module.id}>
-                                  {module.title}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label>Assign To</Label>
-                          <Select>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select trainees" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="all">All Trainees</SelectItem>
-                              <SelectItem value="loan_officers">Loan Officers</SelectItem>
-                              <SelectItem value="team_leaders">Team Leaders</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div>
-                          <Label>Due Date</Label>
-                          <Input type="date" />
-                        </div>
-                        <Button className="w-full">Create Assignment</Button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h4 className="font-medium">Upcoming Deadlines</h4>
-                      <div className="space-y-3">
-                        {[
-                          { course: 'Company Fundamentals', due: 'Dec 30, 2024', trainees: 5 },
-                          { course: 'Loan Processing', due: 'Jan 5, 2025', trainees: 8 },
-                          { course: 'Customer Service', due: 'Jan 10, 2025', trainees: 3 },
-                        ].map((deadline, index) => (
-                          <div key={index} className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
-                            <div>
-                              <p className="font-medium text-sm">{deadline.course}</p>
-                              <p className="text-xs text-gray-600">{deadline.trainees} trainees</p>
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm font-medium text-orange-600">{deadline.due}</p>
-                              <Clock className="w-4 h-4 text-orange-500 ml-auto" />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )} */}
         </>
       )}
     </div>

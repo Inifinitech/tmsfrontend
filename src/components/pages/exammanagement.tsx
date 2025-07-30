@@ -88,7 +88,7 @@ interface Tab {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-export function ExamManagement() {
+export default function ExamManagement() {
   const { user } = useAuth();
   const [examForm, setExamForm] = useState<ExamForm>({
     title: '',
@@ -864,7 +864,7 @@ export function ExamManagement() {
         (loadingSubmissionTab ? (
           <SubmissionTabLoadingSkeleton />
         ) : (
-          <Card className='bg-blue-100'>
+          <Card className="bg-blue-100">
             <CardHeader>
               <CardTitle>Exam Submissions</CardTitle>
               <CardDescription>Review and manage trainee submissions</CardDescription>
@@ -886,7 +886,7 @@ export function ExamManagement() {
                           }}
                           disabled={loading}
                         >
-                          {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                          {classItem.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                         </Button>
                       ))}
                     </div>
@@ -902,8 +902,11 @@ export function ExamManagement() {
                               <h4 className="font-medium">{submission.trainee_name}</h4>
                               <Badge
                                 variant={
-                                  submission.graded ? 'default' :
-                                  submission.score === null ? 'destructive' : 'secondary'
+                                  submission.graded
+                                    ? 'default'
+                                    : submission.score === null
+                                    ? 'destructive'
+                                    : 'secondary'
                                 }
                               >
                                 {submission.graded ? 'Graded' : 'Needs Review'}
@@ -929,66 +932,7 @@ export function ExamManagement() {
                   )}
                 </div>
               ) : (
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="examSelect">Select Exam *</Label>
-                    <Select
-                      value={submissionForm.exam_id}
-                      onValueChange={(value) => setSubmissionForm({ ...submissionForm, exam_id: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select an exam" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {exams.map((exam) => (
-                          <SelectItem key={exam.id} value={exam.id}>
-                            {exam.title}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Answers *</Label>
-                    {submissionForm.answers.map((answer, index) => (
-                      <div key={index} className="space-y-2">
-                        <Label htmlFor={`answer-${index}`}>Answer {index + 1}</Label>
-                        <Input
-                          id={`answer-${index}`}
-                          placeholder="Question ID"
-                          value={answer.question_id}
-                          onChange={(e) => {
-                            const newAnswers = [...submissionForm.answers];
-                            newAnswers[index].question_id = e.target.value;
-                            setSubmissionForm({ ...submissionForm, answers: newAnswers });
-                          }}
-                        />
-                        <Textarea
-                          placeholder="Answer text"
-                          value={answer.answer_text}
-                          onChange={(e) => {
-                            const newAnswers = [...submissionForm.answers];
-                            newAnswers[index].answer_text = e.target.value;
-                            setSubmissionForm({ ...submissionForm, answers: newAnswers });
-                          }}
-                        />
-                      </div>
-                    ))}
-                    <Button
-                      onClick={() =>
-                        setSubmissionForm({
-                          ...submissionForm,
-                          answers: [...submissionForm.answers, { question_id: '', answer_text: '' }]
-                        })
-                      }
-                    >
-                      Add Answer
-                    </Button>
-                  </div>
-                  <Button onClick={handleSubmitExam} disabled={loading}>
-                    {loading ? 'Submitting...' : 'Submit Exam'}
-                  </Button>
-                </div>
+                <p className="text-gray-600">Access restricted to administrators.</p>
               )}
             </CardContent>
           </Card>

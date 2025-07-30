@@ -13,10 +13,10 @@ export interface Lesson {
   title: string;
   slug: string;
   content: string;
-  module: string;
+  module_id: string;
   order: number;
-  estimatedTime: number;
-  requiredFor?: ('all' | 'loan_officer' | 'team_leader' | 'quality_assurance' | 'other')[];
+  estimated_time: number;
+  requiredFor: string[];
 }
 
 export interface Module {
@@ -24,10 +24,10 @@ export interface Module {
   title: string;
   slug: string;
   description: string;
-  lessons: Lesson[];
+  type: string;
+  requiredFor: string[];
   order: number;
-  type: 'fundamentals' | 'specialized';
-  requiredFor?: ('all' | 'loan_officer' | 'team_leader' | 'quality_assurance' | 'other')[];
+  lessons: Lesson[];
 }
 
 export interface Progress {

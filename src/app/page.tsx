@@ -1,4 +1,4 @@
-import Dashboard from "@/pages/dashboard";
+import Dashboard from "@/components/pages/dashboard";
 
 
 export default function Home() {

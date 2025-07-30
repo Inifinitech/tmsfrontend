@@ -32,6 +32,7 @@ interface User {
   full_name: string;
   phone?: string;
   trainee_type?: string;
+  traineeType?: string;
   enrolledAt?: string;
   status: "active" | "disabled";
   role: string;
@@ -63,7 +64,7 @@ const traineeRoles = [
   { value: "existing_trainee", label: "Existing Employee" },
 ];
 
-export function UserManagement() {
+export default function UserManagement() {
   const { user, allUsers, updateUserStatus, deleteUser, fetchAllUsers, loading } = useAuth();
   const [displayedUsers, setDisplayedUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
@@ -122,7 +123,7 @@ export function UserManagement() {
     const end = start + pageSize;
     setDisplayedUsers(filteredUsers.slice(start, end));
     setTotalPages(Math.ceil(filteredUsers.length / pageSize) || 1);
-    console.log("Filtered and sorted users:", filteredUsers.map(u => ({ id: u.id, enrolledAt: u.enrolledAt, status: u.status, trainee_type: u.trainee_type })));
+    // console.log("Filtered and sorted users:", filteredUsers.map(u => ({ id: u.id, enrolledAt: u.enrolledAt, status: u.status, trainee_type: u.trainee_type })));
   }, [allUsers, page, searchQuery, sortOrder, statusFilter, departmentFilter, pageSize]);
 
   useEffect(() => {

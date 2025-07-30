@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/auth';
-import AppLoad from '@/pages/apploadpage';
+import AppLoad from '@/components/pages/apploadpage';
 import { useRouter } from 'next/navigation'
 
 export default function LoginPage() {

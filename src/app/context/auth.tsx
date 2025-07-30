@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { toast } from "react-hot-toast";
+import AppLoad from "@/components/pages/apploadpage";
 
 interface User {
   id: string;
@@ -52,16 +53,27 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const cachedUser = localStorage.getItem("cached_user");
-    return cachedUser ? JSON.parse(cachedUser) : null;
-  });
+  const [user, setUser] = useState<User | null>(null)
   const [users, setUsers] = useState<User[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+
+  useEffect(() => {
+  if (typeof window !== 'undefined') {
+    const cachedUser = localStorage.getItem("cached_user");
+    if (cachedUser) {
+      setUser(JSON.parse(cachedUser));
+    }
+    setLoading(false);
+  }
+}, []);
+
+  // if (loading) {
+  //   return <AppLoad />
+  // }
 
   const fetchUserDetails = async (token: string, useCache: boolean = true): Promise<User | null> => {
     if (useCache && user) {

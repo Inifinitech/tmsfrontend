@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Sidebar } from '@/components/sidebar';
-import { LessonViewer } from './lessonviewer';
-import { ExamViewer } from './examviewer';
-import { NotificationPanel } from './notificationpanel';
+import Sidebar from '@/components/sidebar';
+import LessonViewer from './lessonviewer';
+import { ExamViewer } from '../examviewer';
+import NotificationPanel from './notificationpanel';
 import { Button } from '@/components/ui/button';
 import { Menu, Bell } from 'lucide-react';
 import { useLMS } from '@/app/context/lmscontext';

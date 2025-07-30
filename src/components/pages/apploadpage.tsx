@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Lottie from 'lottie-react';
-import bookLoader from '../../public/animations/book-loader.json';
+import bookLoader from '../../../public/animations/book-loader.json';
 
 export default function AppLoad() {
   return (

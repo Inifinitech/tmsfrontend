@@ -3,7 +3,7 @@ import { useLMS } from '@/app/context/lmscontext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 // import { Progress } from '@/components/ui/progress';
-import { MarkdownRenderer } from './markdownrenderer';
+import MarkdownRenderer from './markdownrenderer';
 import { Clock, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
 // import { toast } from 'react-hot-toast'
 import { Tooltip } from 'react-tooltip'
@@ -22,7 +22,7 @@ const capitalize = (str:string) => {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
-  export function LessonViewer() {
+  export default function LessonViewer() {
   const { 
     currentLesson, 
     modules, 
@@ -52,11 +52,17 @@ const capitalize = (str:string) => {
   const getNavigationButtons = () => {
     if (!currentLesson) return { prev: null, next: null };
 
-    const allLessons = modules.flatMap(module => module.lessons).sort((a, b) => {
+  const allLessons = modules
+    .flatMap(module =>
+      module.lessons.map(lesson => ({
+        ...lesson,
+        module: module.slug, // or module.id if you sort by ID
+        moduleOrder: module.order
+      }))
+    )
+    .sort((a, b) => {
       if (a.module !== b.module) {
-        const moduleA = modules.find(m => m.slug === a.module);
-        const moduleB = modules.find(m => m.slug === b.module);
-        return (moduleA?.order || 0) - (moduleB?.order || 0);
+        return (a.moduleOrder || 0) - (b.moduleOrder || 0);
       }
       return a.order - b.order;
     });
@@ -103,7 +109,7 @@ const capitalize = (str:string) => {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <Badge variant="outline" className="text-xs">
-                  {capitalize(currentModule?.type)}
+                  {capitalize(currentModule?.type ?? "")}
                 </Badge>
                 <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
                   <Clock className="w-4 h-4" />

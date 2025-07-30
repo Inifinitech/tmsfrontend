@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import oneDark from 'react-syntax-highlighter/dist/esm/styles/prism/one-dark';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 
@@ -25,7 +25,7 @@ const IframeComponent = ({ src, title }: { src?: string; title?: string }) => {
   );
 };
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
   return (
     <div className="prose prose-gray dark:prose-invert max-w-none">
       <ReactMarkdown

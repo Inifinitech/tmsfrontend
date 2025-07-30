@@ -1,6 +1,6 @@
 import React from 'react';
 import Lottie from 'lottie-react';
-import loading from '../../public/animations/loading.json'
+import loading from '../../../public/animations/loading.json'
 
 export default function Loading() {
   return (

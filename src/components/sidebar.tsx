@@ -11,14 +11,18 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
+import type { Announcement } from "@/app/types";
 
 interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   className?: string;
+  announcements: Announcement[];
+  unreadCount: number;
+  onNotificationClick: () => void;
 }
 
-export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
+export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   const { modules, setCurrentLesson, isLessonCompleted, exams, setCurrentExam, submittedExams } = useLMS();
   const { user, logout } = useAuth();
 
@@ -34,10 +38,10 @@ export function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
     (exam) =>
       user.role !== "admin" &&
       user.role !== "super_admin" &&
-      exam.assign_to?.includes(user.class_id) &&
+      user.class_id && exam.assign_to?.includes(user.class_id) &&
       !submittedExams.includes(exam.id)
   );
-
+  
   return (
     <>
       {isOpen && (

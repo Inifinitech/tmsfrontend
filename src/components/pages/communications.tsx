@@ -13,7 +13,7 @@ import { Announcement } from '@/app/types';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Select, SelectValue, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 
-export function Communications() {
+export default function Communications() {
   const [announcementForm, setAnnouncementForm] = useState({
     title: '',
     message: '',

@@ -153,7 +153,9 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           )
           .sort((a: any, b: any) => {
             const typeOrder = { introductory: 0, general: 1, specialized: 2 };
-            return (typeOrder[a.type] ?? 3) - (typeOrder[b.type] ?? 3) || a.order - b.order;
+            return (typeOrder[a.type as keyof typeof typeOrder] ?? 3) -
+                  (typeOrder[b.type as keyof typeof typeOrder] ?? 3) ||
+                  a.order - b.order;
           });
 
         setModules(parsedModules);
@@ -187,14 +189,15 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
         if (!examRes.ok) throw new Error((await examRes.json()).detail || 'Failed to fetch exams');
         const examData = await examRes.json();
         const filteredExams = examData.filter((exam: Exam) =>
-          user.role === 'trainee' || 'new_trainee' || 'existing_trainee' ? exam.assign_to.includes(user.class_id) : true
+          ['trainee', 'new_trainee', 'existing_trainee'].includes(user.role)
+            ? user.class_id && exam.assign_to.includes(user.class_id)
+            : true
         );
-        setExams(filteredExams);
-
-        // Connect to WebSocket after everything is fetched
-        if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
+        setExams(filteredExams)
+        if (['trainee', 'new_trainee', 'existing_trainee'].includes(user.role)) {
           setupWebSocket();
         }
+
       } catch (error: unknown) {
         console.error('Fetch data error:', error);
         toast.error(error instanceof Error ? error.message : 'Failed to load modules or exams');
