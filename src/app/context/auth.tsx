@@ -59,7 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
-  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   useEffect(() => {
   if (typeof window !== 'undefined') {
