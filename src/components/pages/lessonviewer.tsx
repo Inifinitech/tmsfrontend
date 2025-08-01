@@ -7,6 +7,7 @@ import MarkdownRenderer from './markdownrenderer';
 import { Clock, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
 // import { toast } from 'react-hot-toast'
 import { Tooltip } from 'react-tooltip'
+import SenseiBot from '../senseibot';
 
 // export function LessonViewer() {
 //   const { 
@@ -192,6 +193,9 @@ const capitalize = (str:string) => {
             )}
           </div>
         </div>
+      </div>
+      <div className='fixed bottom-4 right-4 z-50'>
+        <SenseiBot />
       </div>
     </div>
   );

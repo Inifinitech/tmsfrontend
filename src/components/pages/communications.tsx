@@ -196,7 +196,7 @@ export default function Communications() {
       case 'urgent':
         return 'bg-red-600 text-white';
       case 'high':
-        return 'bg-orange-500 text-white';
+        return 'bg-[#16cc4cd5] text-white';
       case 'normal':
         return 'bg-blue-500 text-white';
       case 'low':

@@ -56,6 +56,8 @@ const traineeTypes = [
   { value: "finance", label: "Finance" },
   { value: "call_center", label: "Call Center" },
   { value: "regional_manager", label: "Regional Manager" },
+  { value: 'surge', label: 'Surge'},
+  { value: 'hr', label: 'Human Resource'},
 ];
 
 const traineeRoles = [
@@ -470,13 +472,14 @@ export default function UserManagement() {
                   Refresh List
                 </button>
               </div>
+              <div className="overflow-x-auto">
               <div className="flex gap-4 mt-2">
                 <Input
                   placeholder="Search by name or email"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-                  className="max-w-md"
+                  className="min-w-[200px] sm:min-w-[300px] w-full sm:w-auto text-base h-10"
                 />
                 <Select value={statusFilter} onValueChange={(value: "all" | "active" | "disabled") => setStatusFilter(value)}>
                   <SelectTrigger className="w-32">
@@ -510,6 +513,7 @@ export default function UserManagement() {
                     <SelectItem value="oldest">Oldest to Newest</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
               </div>
             </CardHeader>
             <CardContent>

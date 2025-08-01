@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
@@ -57,6 +57,8 @@ export default function AdminDashboard() {
     { value: 'finance', label: 'Finance'},
     { value: 'call_center', label: 'Call Center'},
     { value: 'regional_manager', label: 'Regional Manager'},
+    { value: 'surge', label: 'Surge'},
+    { value: 'hr', label: 'Human Resource'},
   ]
 
   const trainees = allUsers;
@@ -184,10 +186,12 @@ export default function AdminDashboard() {
     finance: { bg: 'bg-yellow-100', text: 'text-yellow-600', Icon: Banknote },
     call_center: { bg: 'bg-red-100', text: 'text-red-600', Icon: MessageSquare },
     regional_manager: { bg: 'bg-orange-100', text: 'text-orange-600', Icon: GraduationCap },
+    surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween},
+    hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard}
   };
 
   return (
-    <div className="w-full bg-gray-200/80 dark:bg-gray-900 p-6">
+    <div className="w-full bg-gray-200/80 dark:bg-gray-900 p-4 sm:p-6">
       <div className="space-y-6">
         
         <div className="flex items-center space-x-3 mb-8">
@@ -208,76 +212,78 @@ export default function AdminDashboard() {
         </div>
 
         <div className='border-b border-gray-200'>
-          <nav className='mb-px flex space-x-8'>
-            <button
-              onClick={() => setActiveTab('enrollment')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'enrollment'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <UserPlus className="w-4 h-4 inline mr-2"/>
-              Enrollment
-            </button>
-            <button
-              onClick={() => setActiveTab('users')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'users'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <Cog className="w-4 h-4 inline mr-2"/>
-              User Management
-            </button>
-            <button
-              onClick={() => setActiveTab('content')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'content'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <Cog className="w-4 h-4 inline mr-2"/>
-              Content Management
-            </button>
-            <button
-              onClick={() => setActiveTab('exams')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'exams'
-                  ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4 inline mr-2"/>
-              Exam Management
-            </button>
-            <button
-              onClick={() => setActiveTab('communications')}
-              className={`py-2 px-1 border-b-2 font-medium text-sm ${
-                activeTab === 'communications'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <MessageSquare className='w-4 h-4 inline mr-2'/>
-              Communication
-            </button>
-          </nav>
+          <div className="overflow-x-auto">
+            <nav className='flex space-x-4 sm:space-x-8 whitespace-nowrap py-2'>
+              <button
+                onClick={() => setActiveTab('enrollment')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'enrollment'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <UserPlus className="w-4 h-4 inline mr-2"/>
+                Enrollment
+              </button>
+              <button
+                onClick={() => setActiveTab('users')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'users'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <Cog className="w-4 h-4 inline mr-2"/>
+                User Management
+              </button>
+              <button
+                onClick={() => setActiveTab('content')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'content'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <Cog className="w-4 h-4 inline mr-2"/>
+                Content Management
+              </button>
+              <button
+                onClick={() => setActiveTab('exams')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'exams'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <GraduationCap className="w-4 h-4 inline mr-2"/>
+                Exam Management
+              </button>
+              <button
+                onClick={() => setActiveTab('communications')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'communications'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <MessageSquare className='w-4 h-4 inline mr-2'/>
+                Communications
+              </button>
+            </nav>
+          </div>
         </div>
 
         {activeTab === 'enrollment' && (
           <div>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-6 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 sm:gap-6 mb-8">
               <div>
                 <Card className='bg-blue-100 text-blue-600'>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-sm md:text-2xl font-medium">Total Trainees</CardTitle>
+                    <CardTitle className="text-sm sm:text-xl md:text-2xl font-medium">Total Trainees</CardTitle>
                     <Users className="lg:block hidden h-6 w-6 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{trainees.length}</div>
+                    <div className="text-xl sm:text-2xl font-bold">{trainees.length}</div>
                   </CardContent>
                 </Card>
               </div>
@@ -288,11 +294,11 @@ export default function AdminDashboard() {
                   <div key={type.value}>
                     <Card className={`${bg} ${text}`}>
                       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                        <CardTitle className="text-sm md:text-2xl font-medium">{type.label}</CardTitle>
+                        <CardTitle className="text-sm sm:text-xl md:text-2xl font-medium">{type.label}</CardTitle>
                         <Icon className="lg:block hidden h-6 w-6 text-muted-foreground" />
                       </CardHeader>
                       <CardContent>
-                        <div className="text-2xl font-bold">{count}</div>
+                        <div className="text-xl sm:text-2xl font-bold">{count}</div>
                       </CardContent>
                     </Card>
                   </div>

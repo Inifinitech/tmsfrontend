@@ -68,7 +68,7 @@ const [formData, setFormData] = useState<ModuleFormData | LessonFormData>(() => 
   const [loadingUpdate, setLoadingUpdate] = useState(false);
 
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
-  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'other'];
+  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'bdo', 'collection_officer', 'operations', 'finance', 'call_centre', 'regional_manager', 'surge', 'hr', 'other'];
 
   const generateSlug = (title: string) => {
     return title
@@ -285,11 +285,11 @@ const [formData, setFormData] = useState<ModuleFormData | LessonFormData>(() => 
             </div>
           </div>
 
-          <div className="flex space-x-2">
-            <Button onClick={handleSubmit} className="w-full">
+          <div className="flex space-x-2 overflow-x-auto">
+            <Button onClick={handleSubmit} className="flex-1">
               Save Changes
             </Button>
-            <Button onClick={onCancel} variant="outline" className="w-full">
+            <Button onClick={onCancel} variant="outline">
               Cancel
             </Button>
           </div>

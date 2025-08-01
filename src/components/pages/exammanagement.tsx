@@ -620,8 +620,8 @@ export default function ExamManagement() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-gray-200 dark:border-gray-700">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
         <nav className="-mb-px flex space-x-6">
           {tabs.map((tab) => (
             <button
