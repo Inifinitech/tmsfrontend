@@ -130,6 +130,8 @@ export default function ExamManagement() {
   const wsRetryCount = useRef(0);
   const maxRetries = 3;
 
+  const baseWsUrl = window.location.origin.replace(/^http/, 'ws')
+
   const tabs: Tab[] = [
     { id: 'create', label: 'Create Exam', icon: Plus },
     { id: 'manage', label: 'Manage Exams', icon: FileText },
@@ -182,8 +184,8 @@ export default function ExamManagement() {
     }
 
     const wsUrl = user.is_admin
-      ? `${'http://68.183.99.101'.replace('http', 'ws')}/ws/admin?token=${token}`
-      : `${'http://68.183.99.101'.replace('http', 'ws')}/ws/class/${selectedClass || classes[0].id}?token=${token}`;
+      ? `${baseWsUrl}/tmsapp-api/ws/admin?token=${token}`
+      : `${baseWsUrl}/tmsapp-api/ws/class/${selectedClass || classes[0].id}?token=${token}`
 
     wsRef.current = new WebSocket(wsUrl);
 
@@ -211,7 +213,7 @@ export default function ExamManagement() {
 
     wsRef.current.onerror = (error) => {
       console.error('WebSocket error:', error);
-      toast.error('WebSocket connection failed');
+      // toast.error('WebSocket connection failed');
     };
 
     wsRef.current.onclose = (event) => {

@@ -83,6 +83,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [submittedExams, setSubmittedExams] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionResponse[]>([]);
+  const baseWsUrl = window.location.origin.replace(/^http/, 'ws')
 
   const wsRef = useRef<WebSocket | null>(null);
   const wsRetryCount = useRef(0);
@@ -225,7 +226,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const wsUrl = `${'http://68.183.99.101'.replace('http', 'ws')}/ws/class/${user.class_id}?token=${token}`;
+    const wsUrl = `${baseWsUrl}/tmsapp-api/ws/class/${user.class_id}?token=${token}`;
     wsRef.current = new WebSocket(wsUrl);
     let opened = false;
 
