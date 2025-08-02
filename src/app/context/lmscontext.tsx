@@ -226,7 +226,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const wsUrl = `${baseWsUrl}/tmsapp-api/ws/class/${user.class_id}?token=${token}`;
+    const wsUrl = `${baseWsUrl}/ws/class/${user.class_id}?token=${token}`;
     wsRef.current = new WebSocket(wsUrl);
     let opened = false;
 

@@ -184,8 +184,8 @@ export default function ExamManagement() {
     }
 
     const wsUrl = user.is_admin
-      ? `${baseWsUrl}/tmsapp-api/ws/admin?token=${token}`
-      : `${baseWsUrl}/tmsapp-api/ws/class/${selectedClass || classes[0].id}?token=${token}`
+      ? `${baseWsUrl}/ws/admin?token=${token}`
+      : `${baseWsUrl}/ws/class/${selectedClass || classes[0].id}?token=${token}`
 
     wsRef.current = new WebSocket(wsUrl);
 
