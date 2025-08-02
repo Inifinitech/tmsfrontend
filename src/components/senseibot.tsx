@@ -6,7 +6,7 @@ export default function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
   const [input, setInput] = useState('');
-  const api = process.env.NEXT_BACKEND_PUBLIC_URL || 'http://localhost:8000'
+  const api = process.env.NEXT_BACKEND_PUBLIC_URL
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -16,7 +16,7 @@ export default function ChatbotWidget() {
     setInput('');
 
     try {
-      const res = await fetch(`${api}/sensei/chat`, {
+      const res = await fetch(`https://training.newarkfrontierstech.co.ke/tmsapp/sensei/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: input }),
