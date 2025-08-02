@@ -83,7 +83,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [submittedExams, setSubmittedExams] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionResponse[]>([]);
-  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp-api'
+  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp'
 
   const wsRef = useRef<WebSocket | null>(null);
   const wsRetryCount = useRef(0);

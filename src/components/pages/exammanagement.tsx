@@ -130,7 +130,7 @@ export default function ExamManagement() {
   const wsRetryCount = useRef(0);
   const maxRetries = 3;
 
-  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp-api'
+  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp'
 
   const tabs: Tab[] = [
     { id: 'create', label: 'Create Exam', icon: Plus },
