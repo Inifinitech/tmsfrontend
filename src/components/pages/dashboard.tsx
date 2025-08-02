@@ -18,6 +18,7 @@ export default function Dashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
   const { currentExam } = useLMS();
   const { user } = useAuth();
+  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp-api'
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   useEffect(() => {
@@ -36,7 +37,6 @@ export default function Dashboard() {
         const data = await response.json();
         setAnnouncements(data);
 
-        // Filter announcements based on user traineeType and role
         const filteredAnnouncements = data.filter((a: Announcement) => {
           if (!user) return false;
           if (user.role === "admin" || user.role === "super_admin") return true;
@@ -44,7 +44,6 @@ export default function Dashboard() {
           return a.recipients === user.traineeType;
         });
 
-        // Load read announcements from localStorage
         const readAnnouncements = JSON.parse(localStorage.getItem('readAnnouncements') || '[]') as string[];
         const unread = filteredAnnouncements.filter((ann: Announcement) => !readAnnouncements.includes(String(ann.id))).length;
         setUnreadCount(unread);
@@ -55,8 +54,7 @@ export default function Dashboard() {
 
     fetchAnnouncements();
 
-    // WebSocket for real-time updates
-    const wsUrl = `${api.replace('http', 'ws')}/ws/all?token=${token}`;
+    const wsUrl = `${baseWsUrl}/ws/all?token=${token}`;
     const ws = new WebSocket(wsUrl);
 
     ws.onopen = () => console.log('Connected to WebSocket');
