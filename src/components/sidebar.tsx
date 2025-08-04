@@ -28,6 +28,22 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   const { modules, setCurrentLesson, isLessonCompleted, exams, setCurrentExam, submittedExams } = useLMS();
   const { user, logout } = useAuth();
 
+  const capitalize = (str: string) => {
+    if (!str) return 'Unknown';
+
+    const exceptions = ['bdo', 'hr'];
+
+    return str
+      .toLowerCase()
+      .split(/[\s-_]/)
+      .map(word => 
+        exceptions.includes(word)
+        ? word.toUpperCase()
+        : word.charAt(0).toUpperCase() + word.slice(1)
+      )
+      .join(' ')
+  }
+
   if (!user) {
     return (
       <div className="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 p-4">
@@ -68,7 +84,7 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                 height={32}
                 width={25}
               />
-              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">Newark-TMS Portal</h1>
+              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">Newark-Instructure</h1>
             </div>
             <Button variant="ghost" size="sm" onClick={onToggle} className="lg:hidden">
               <X className="w-4 h-4" />
@@ -92,9 +108,9 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                     className="text-xs mt-1"
                   >
                     {user?.traineeType
-                      ? user.traineeType.replace('_', '-')
+                      ? capitalize(user.traineeType.replace('_', ' '))
                       : user?.role
-                      ? user.role.replace('_', ' - ')
+                      ? capitalize(user.role.replace('_', ' '))
                       : "unknown"}
                   </Badge>
               </div>

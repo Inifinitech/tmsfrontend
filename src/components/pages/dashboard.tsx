@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Sidebar from '@/components/sidebar';
 import LessonViewer from './lessonviewer';
 import { ExamViewer } from '../examviewer';
@@ -10,6 +11,7 @@ import { Menu, Bell } from 'lucide-react';
 import { useLMS } from '@/app/context/lmscontext';
 import { useAuth } from '@/app/context/auth';
 import { Announcement } from '@/app/types';
+import logo from '../../../public/newark-svg.png'
 
 export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -146,7 +148,16 @@ export default function Dashboard() {
             className="flex items-center space-x-2"
           >
             <Menu className="w-5 h-5" />
-            <span className="text-xl font-bold text-gray-900 dark:text-white">Newark-TMS Portal</span>
+            <div className="flex items-center space-x-2">
+              <Image 
+                src={logo}
+                alt="newark-logo"
+                priority
+                height={32}
+                width={25}
+              />
+              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">Newark-Instructure</h1>
+            </div>
           </Button>
           <div className="relative">
             <Button

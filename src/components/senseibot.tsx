@@ -6,6 +6,7 @@ export default function ChatbotWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false)
   const api = process.env.NEXT_BACKEND_PUBLIC_URL
 
   const sendMessage = async () => {
@@ -15,6 +16,7 @@ export default function ChatbotWidget() {
     setMessages(prev => [...prev, userMessage]);
     setInput('');
 
+    setLoading(true)
     try {
       const res = await fetch(`https://training.newarkfrontierstech.co.ke/tmsapp/sensei/chat`, {
         method: 'POST',
@@ -25,6 +27,8 @@ export default function ChatbotWidget() {
       setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I couldn't process your request." }]);
+    } finally {
+      setLoading(false)
     }
   };
 
@@ -32,8 +36,8 @@ export default function ChatbotWidget() {
     <div className="fixed bottom-4 right-4 z-50">
       {isOpen ? (
         <div className="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-xl shadow-lg w-80 max-h-[80vh] flex flex-col">
-          <div className="p-3 border-b dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900 rounded-t-xl">
-            <span className="font-semibold dark:text-white">Ask about operations</span>
+          <div className="p-3 border-b dark:border-gray-700 flex justify-between items-center bg-[#0B0D4B] dark:bg-gray-900 rounded-t-xl">
+            <span className="font-semibold text-white dark:text-white">Ask about operations</span>
             <button 
               onClick={() => setIsOpen(false)} 
               className="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
@@ -60,6 +64,13 @@ export default function ChatbotWidget() {
                 </div>
               ))
             )}
+            {loading && (
+              <div className="mr-auto typing-indicator flex items-center">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+            )}
           </div>
           <div className="p-3 border-t dark:border-gray-700 flex items-center space-x-2 bg-gray-50 dark:bg-gray-900 rounded-b-xl">
             <input
@@ -72,7 +83,7 @@ export default function ChatbotWidget() {
             />
             <button 
               onClick={sendMessage} 
-              className="text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg"
+              className="text-sm text-[#eee343] bg-[#0B0D4B] hover:bg-blue-700 px-3 py-2 rounded-lg"
             >
               Send
             </button>
