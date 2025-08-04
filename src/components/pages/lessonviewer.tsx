@@ -2,21 +2,10 @@ import { useState, useEffect } from 'react';
 import { useLMS } from '@/app/context/lmscontext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-// import { Progress } from '@/components/ui/progress';
 import MarkdownRenderer from './markdownrenderer';
 import { Clock, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
-// import { toast } from 'react-hot-toast'
 import { Tooltip } from 'react-tooltip'
 import SenseiBot from '../senseibot';
-
-// export function LessonViewer() {
-//   const { 
-//     currentLesson, 
-//     modules, 
-//     markLessonComplete, 
-//     isLessonCompleted, 
-//     setCurrentLesson 
-//   } = useLMS();
 
 const capitalize = (str:string) => {
   if (!str) return 'Unknown';
@@ -43,13 +32,6 @@ const capitalize = (str:string) => {
     }
   }, [currentLesson]);
 
-  // const handleMarkComplete = () => {
-  //   if (currentLesson && !isLessonCompleted(currentLesson.id)) {
-  //     markLessonComplete(currentLesson.id);
-  //     toast.success("Great job! You've successfully completed this lesson🎉.")
-  //   }
-  // };
-
   const getNavigationButtons = () => {
     if (!currentLesson) return { prev: null, next: null };
 
@@ -57,7 +39,7 @@ const capitalize = (str:string) => {
     .flatMap(module =>
       module.lessons.map(lesson => ({
         ...lesson,
-        module: module.slug, // or module.id if you sort by ID
+        module: module.slug,
         moduleOrder: module.order
       }))
     )
@@ -99,7 +81,6 @@ const capitalize = (str:string) => {
     );
   }
 
-  // const isCompleted = isLessonCompleted(currentLesson.id);
   const currentModule = modules.find(m => m.id === currentLesson.module_id);
 
   return (
@@ -117,28 +98,11 @@ const capitalize = (str:string) => {
                   <span>{currentLesson.estimated_time} min read</span>
                 </div>
               </div>
-              {/* <div className="flex items-center space-x-2">
-                {isCompleted ? (
-                  <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
-                    <CheckCircle className="w-3 h-3 mr-1" />
-                    Completed
-                  </Badge>
-                ) : (
-                  <Button onClick={handleMarkComplete} size="sm">
-                    Mark Complete
-                  </Button>
-                )}
-              </div> */}
             </div>
             
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
               {currentLesson.title}
             </h1>
-
-          {/*             
-            <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
-              <span>Reading time: {Math.floor(readingTime / 60)}:{(readingTime % 60).toString().padStart(2, '0')}</span>
-            </div> */}
           </div>
         </div>
 
@@ -163,7 +127,6 @@ const capitalize = (str:string) => {
                       Previous
                       <Tooltip id='previous-btn' content={prev.title} place='right' clickable/>
                       </div>
-                  {/* <div className="font-medium">{prev.title}</div> */}
                 </div>
               </Button>
             ) : (
@@ -184,9 +147,7 @@ const capitalize = (str:string) => {
                       <Tooltip id='next-btn' content={next.title} place='left' clickable/>
                       </div>
                   <ChevronRight className="w-4 h-4" />
-                  {/* <div className="font-medium">{next.title}</div> */}
                 </div>
-                
               </Button>
             ) : (
               <div />
@@ -194,7 +155,7 @@ const capitalize = (str:string) => {
           </div>
         </div>
       </div>
-      <div className='fixed bottom-4 right-4 z-50'>
+      <div className='fixed bottom-24 right-4 z-50'>
         <SenseiBot />
       </div>
     </div>

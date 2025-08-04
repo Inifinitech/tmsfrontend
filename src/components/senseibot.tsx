@@ -7,7 +7,6 @@ export default function ChatbotWidget() {
   const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false)
-  const api = process.env.NEXT_BACKEND_PUBLIC_URL
 
   const sendMessage = async () => {
     if (!input.trim()) return;
@@ -33,7 +32,7 @@ export default function ChatbotWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className={`${isOpen ? 'fixed bottom-4 right-2 z-50' : 'fixed bottom-15 right-2 z-50'}`}>
       {isOpen ? (
         <div className="bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-xl shadow-lg w-80 max-h-[80vh] flex flex-col">
           <div className="p-3 border-b dark:border-gray-700 flex justify-between items-center bg-[#0B0D4B] dark:bg-gray-900 rounded-t-xl">
@@ -85,18 +84,20 @@ export default function ChatbotWidget() {
               onClick={sendMessage} 
               className="text-sm text-[#eee343] bg-[#0B0D4B] hover:bg-blue-700 px-3 py-2 rounded-lg"
             >
-              Send
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
             </button>
           </div>
         </div>
       ) : (
         <button
-          className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-xl transition-all"
+          className="bg-[#0B0D4B] hover:bg-blue-700 text-white p-4 rounded-full shadow-xl transition-all"
           onClick={() => setIsOpen(true)}
           title="Ask about operations"
           aria-label="Open chatbot"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className='' xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
         </button>

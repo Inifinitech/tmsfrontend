@@ -6,7 +6,7 @@ import { useAuth } from "@/app/context/auth";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Book, CheckCircle, Clock, X, User, LogOut, Settings, GraduationCap } from "lucide-react";
+import { CheckCircle, X, User, LogOut, Settings, GraduationCap, NotebookPen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
@@ -200,7 +200,7 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                                     {isCompleted ? (
                                       <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
                                     ) : (
-                                      <Clock className="w-3 h-3 text-gray-400" />
+                                      <NotebookPen className="w-3 h-3 text-gray-400" />
                                     )}
                                   </div>
                                   <div className="flex-1 min-w-0">
