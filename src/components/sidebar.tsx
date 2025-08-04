@@ -9,9 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Book, CheckCircle, Clock, X, User, LogOut, Settings, GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import Image from "next/image";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import type { Announcement } from "@/app/types";
+import logo from '../../public/newark-svg.png'
 
 interface SidebarProps {
   isOpen: boolean;
@@ -59,8 +61,14 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
-              <Book className="w-6 h-6 text-blue-600" />
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">Newark-TMS Portal</h1>
+              <Image 
+                src={logo}
+                alt="newark-logo"
+                priority
+                height={32}
+                width={25}
+              />
+              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">Newark-TMS Portal</h1>
             </div>
             <Button variant="ghost" size="sm" onClick={onToggle} className="lg:hidden">
               <X className="w-4 h-4" />
@@ -79,12 +87,16 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {user?.email || "No email"}
                 </p>
-                <Badge
-                  variant={user?.role === "admin" || user?.role === "super_admin" ? "default" : "secondary"}
-                  className="text-xs mt-1"
-                >
-                  {user?.traineeType || user?.role || "unknown"}
-                </Badge>
+                  <Badge
+                    variant={user?.role === "admin" || user?.role === "super_admin" ? "default" : "default"}
+                    className="text-xs mt-1"
+                  >
+                    {user?.traineeType
+                      ? user.traineeType.replace('_', '-')
+                      : user?.role
+                      ? user.role.replace('_', ' - ')
+                      : "unknown"}
+                  </Badge>
               </div>
             </div>
           </div>
@@ -147,7 +159,7 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                       <div key={module.id} className="space-y-3">
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                            <h3 className="text-sm font-semibold text-[#0B0D4B] dark:text-white">
                               {module.title}
                             </h3>
                           </div>
