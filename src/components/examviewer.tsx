@@ -120,7 +120,7 @@ export function ExamViewer() {
     const saveInterval = setInterval(() => {
       try {
         localStorage.setItem(`exam_answers_${currentExam.id}`, JSON.stringify(answers))
-        console.log(`Answers saved to localStorage for exam ${currentExam.id}`)
+        // console.log(`Answers saved to localStorage for exam ${currentExam.id}`)
       } catch (error) {
         console.warn("Failed to save answers to localStorage:", error)
       }

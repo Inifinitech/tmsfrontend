@@ -142,7 +142,7 @@ export default function UserManagement() {
             throw new Error(errorData.detail || `Failed to fetch user (status: ${userResponse.status})`);
           }
           const userData = await userResponse.json();
-          console.log("Fetched user data:", userData);
+          // console.log("Fetched user data:", userData);
           setFormData({
             full_name: userData.full_name || "",
             email: userData.email || "",
@@ -162,7 +162,7 @@ export default function UserManagement() {
             throw new Error(errorData.detail || `Failed to fetch classes (status: ${classesResponse.status})`);
           }
           const classesData = await classesResponse.json();
-          console.log("Fetched classes:", classesData);
+          // console.log("Fetched classes:", classesData);
           setClasses(classesData);
         } catch (error: any) {
           console.error("Fetch error:", error.message);
@@ -256,7 +256,7 @@ export default function UserManagement() {
       if (formData.password) {
         payload.password = formData.password;
       }
-      console.log("PATCH payload:", payload);
+      // console.log("PATCH payload:", payload);
       const response = await fetch(`${api}/auth/users/${editingUserId}`, {
         method: "PATCH",
         headers: {

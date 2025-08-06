@@ -92,7 +92,7 @@ export default function ContentManagement() {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
-        console.log(`Fetching lessons for module_id: ${lessonForm.module}`);
+        // console.log(`Fetching lessons for module_id: ${lessonForm.module}`);
         const response = await fetch(`${api}/modules/${lessonForm.module}/lessons`, {
           headers: { Authorization: `Bearer ${token}` },
         });
@@ -101,7 +101,7 @@ export default function ContentManagement() {
           throw new Error(errorData.detail || 'Failed to fetch lessons');
         }
         const data = await response.json();
-        console.log('Lessons fetched:', data);
+        // console.log('Lessons fetched:', data);
         setLessons(data.map((lesson: any) => ({
           ...lesson,
           requiredFor: Array.isArray(lesson.requiredFor) ? lesson.requiredFor : ['all'],
