@@ -57,8 +57,11 @@ export default function AdminDashboard() {
     { value: 'finance', label: 'Finance'},
     { value: 'call_center', label: 'Call Center'},
     { value: 'regional_manager', label: 'Regional Manager'},
+    { value: 'compliance', label: 'Compliance'},
     { value: 'surge', label: 'Surge'},
     { value: 'hr', label: 'Human Resource'},
+    { value: 'training_officer', label: 'Training'},
+    { value: 'it', label: 'IT'}
   ]
 
   const trainees = allUsers;
@@ -187,7 +190,10 @@ export default function AdminDashboard() {
     call_center: { bg: 'bg-red-100', text: 'text-red-600', Icon: MessageSquare },
     regional_manager: { bg: 'bg-orange-100', text: 'text-orange-600', Icon: GraduationCap },
     surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween},
-    hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard}
+    hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard},
+    training_officer: { bg: 'bg-', text: 'text-black-800', Icon: Book},
+    compliance: { bg: 'bg', text: 'text-black-800', Icon: Book},
+    it: { bg: 'bg', text: 'text-black-800', Icon: Book}    
   };
 
   return (

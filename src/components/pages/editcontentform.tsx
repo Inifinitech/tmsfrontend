@@ -68,7 +68,7 @@ const [formData, setFormData] = useState<ModuleFormData | LessonFormData>(() => 
   const [loadingUpdate, setLoadingUpdate] = useState(false);
 
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
-  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'bdo', 'collection_officer', 'operations', 'finance', 'call_centre', 'regional_manager', 'surge', 'hr', 'other'];
+  const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'bdo', 'collection_officer', 'operations', 'finance', 'call_centre', 'regional_manager', 'compliance', 'training_officer', 'surge', 'hr', 'other'];
 
   const generateSlug = (title: string) => {
     return title

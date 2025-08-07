@@ -31,7 +31,7 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   const capitalize = (str: string) => {
     if (!str) return 'Unknown';
 
-    const exceptions = ['bdo', 'hr'];
+    const exceptions = ['bdo', 'hr', 'it'];
 
     return str
       .toLowerCase()

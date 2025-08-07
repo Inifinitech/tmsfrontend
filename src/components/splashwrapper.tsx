@@ -27,7 +27,7 @@ export default function SplashWrapper({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
           transition={{ duration: 0.6, ease: "easeInOut" }}
-          className="absolute inset-0 z-50 bg-[#0a1b3b]" //
+          className="absolute inset-0 z-50 bg-[#0a1b3b]"
         >
           <SplashScreen />
         </motion.div>
