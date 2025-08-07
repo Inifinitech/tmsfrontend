@@ -141,7 +141,7 @@ export default function AdminDashboard() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.full_name || !formData.email || !formData.password || !formData.role || !formData.traineeType) {
+    if (!formData.full_name || !formData.email || !formData.password || !formData.role) {
       toast.error("Please fill in all required fields.");
       return;
     }
