@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
@@ -60,8 +60,6 @@ export default function AdminDashboard() {
     { value: 'compliance', label: 'Compliance'},
     { value: 'surge', label: 'Surge'},
     { value: 'hr', label: 'Human Resource'},
-    { value: 'training_officer', label: 'Training'},
-    { value: 'it', label: 'IT'}
   ]
 
   const trainees = allUsers;
@@ -191,9 +189,7 @@ export default function AdminDashboard() {
     regional_manager: { bg: 'bg-orange-100', text: 'text-orange-600', Icon: GraduationCap },
     surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween},
     hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard},
-    training_officer: { bg: 'bg-', text: 'text-black-800', Icon: Book},
-    compliance: { bg: 'bg', text: 'text-black-800', Icon: Book},
-    it: { bg: 'bg', text: 'text-black-800', Icon: Book}    
+    compliance: { bg: 'bg-black-100', text: 'text-black-800', Icon: ListTodo},  
   };
 
   return (
