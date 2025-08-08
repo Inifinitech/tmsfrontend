@@ -10,6 +10,7 @@ import { CheckCircle, X, User, LogOut, Settings, GraduationCap, NotebookPen } fr
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import type { Announcement } from "@/app/types";
@@ -27,6 +28,7 @@ interface SidebarProps {
 export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   const { modules, setCurrentLesson, isLessonCompleted, exams, setCurrentExam, submittedExams } = useLMS();
   const { user, logout } = useAuth();
+  const router = useRouter()
 
   const capitalize = (str: string) => {
     if (!str) return 'Unknown';
@@ -45,9 +47,13 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   }
 
   if (!user) {
+    useEffect(() => {
+      router.push('/login')
+    }, [user, router])
+    
     return (
       <div className="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 p-4">
-        <p className="text-red-600">No user logged in. Please log in.</p>
+        <p className="text-red-600">No user logged in. Redirecting to login ...</p>
       </div>
     );
   }
