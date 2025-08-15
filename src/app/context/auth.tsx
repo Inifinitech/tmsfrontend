@@ -40,7 +40,7 @@ interface AuthContextType {
     phone?: string,
     traineeType?: string,
     class_id?: string,
-    role?: "new_trainee" | "existing_trainee" | "admin" | "super_admin"
+    role?: "new_trainee" | "existing_trainee" | "smt" | "ceo" | "admin" | "super_admin"
   ) => Promise<void>;
   updateUserStatus: (userId: string, status: "active" | "disabled") => Promise<boolean>;
   deleteUser: (userId: string) => Promise<boolean>;
@@ -70,10 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }
 }, []);
-
-  // if (loading) {
-  //   return <AppLoad />
-  // }
 
   const fetchUserDetails = async (token: string, useCache: boolean = true): Promise<User | null> => {
     if (useCache && user) {
@@ -289,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     phone?: string,
     traineeType?: string,
     class_id?: string,
-    role: "new_trainee" | "existing_trainee" | "admin" | "super_admin" = "new_trainee"
+    role: "new_trainee" | "existing_trainee" | "smt" | "ceo" | "admin" | "super_admin" = "new_trainee"
   ) => {
     setLoading(true);
     try {

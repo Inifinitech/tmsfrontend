@@ -45,6 +45,8 @@ export default function AdminDashboard() {
     { value: 'admin', label: 'Admin'},
     { value: 'new_trainee', label: 'New Trainee'},
     { value: 'existing_trainee', label: 'Existing Employee'},
+    { value: "smt", label: "SMT"},
+    { value: "ceo", label: "CEO"},
   ];
 
   const traineeTypes = [
@@ -157,7 +159,7 @@ export default function AdminDashboard() {
         formData.phone,
         formData.traineeType,
         formData.class_id,
-        formData.role as 'new_trainee' | 'existing_trainee' | 'admin' | 'super_admin'
+        formData.role as 'new_trainee' | 'existing_trainee' | 'smt' | 'ceo' | 'admin' | 'super_admin'
       );
       setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', role: '', password: '' });
     } catch (error: any) {

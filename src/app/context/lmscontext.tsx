@@ -90,7 +90,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
   const maxRetries = 3;
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
-  // Load submissions, submitted exams, modules, and exams, then establish WebSocket connection
   useEffect(() => {
     if (!user) {
       console.log('No user logged in, clearing state');
@@ -115,7 +114,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           traineeType = user.traineeType || JSON.parse(localStorage.getItem('cached_user') || '{}').traineeType || null;
         }
 
-        // Load submissions from localStorage
         if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           const storedSubmissions = localStorage.getItem('submissions');
           if (storedSubmissions) {
@@ -129,7 +127,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Fetch modules
         const moduleRes = await fetch(`${api}/modules`, {
           headers: { Authorization: `Bearer ${token}` },
           redirect: 'follow'
@@ -148,7 +145,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
             ).sort((a: any, b: any) => a.order - b.order),
           }))
           .filter((module: any) =>
-            user.role === 'admin' || user.role === 'super_admin'
+            user.role === 'admin' || user.role === 'super_admin' || user.role === 'smt' || user.role === 'ceo'
               ? true
               : module.required_for.includes('all') || module.required_for.includes(traineeType)
           )
@@ -161,7 +158,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
 
         setModules(parsedModules);
 
-        // Fetch submitted exams
         if (user.role === 'trainee' || 'new_trainee' || 'existing_trainee') {
           try {
             const submittedRes = await fetch(`${api}/submissions/exams/submitted/`, {
@@ -182,7 +178,6 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        // Fetch exams
         const examRes = await fetch(`${api}/exams/`, {
           headers: { Authorization: `Bearer ${token}` },
           redirect: 'follow'

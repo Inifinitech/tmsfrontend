@@ -64,6 +64,8 @@ const traineeRoles = [
   { value: "admin", label: "Admin" },
   { value: "new_trainee", label: "New Trainee" },
   { value: "existing_trainee", label: "Existing Employee" },
+  { value: "smt", label: "SMT"},
+  { value: "ceo", label: "CEO"},
 ];
 
 export default function UserManagement() {
@@ -74,8 +76,8 @@ export default function UserManagement() {
   const [totalPages, setTotalPages] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all"); // Add status filter
-  const [departmentFilter, setDepartmentFilter] = useState<string>("all"); // Add department filter
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -99,7 +101,6 @@ export default function UserManagement() {
 
   useEffect(() => {
     let filteredUsers = [...allUsers];
-    // Apply search filter
     if (searchQuery) {
       filteredUsers = filteredUsers.filter(
         (user) =>
@@ -107,15 +108,15 @@ export default function UserManagement() {
           user.email.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
-    // Apply status filter
+
     if (statusFilter !== "all") {
       filteredUsers = filteredUsers.filter((user) => user.status === statusFilter);
     }
-    // Apply department filter
+
     if (departmentFilter !== "all") {
       filteredUsers = filteredUsers.filter((user) => user.traineeType === departmentFilter);
     }
-    // Sort users by enrolledAt
+
     filteredUsers.sort((a, b) => {
       const dateA = a.enrolledAt ? new Date(a.enrolledAt).getTime() : 0;
       const dateB = b.enrolledAt ? new Date(b.enrolledAt).getTime() : 0;
@@ -182,8 +183,8 @@ export default function UserManagement() {
       setPage(1);
       setSearchQuery("");
       setSortOrder("newest");
-      setStatusFilter("all"); // Reset status filter
-      setDepartmentFilter("all"); // Reset department filter
+      setStatusFilter("all"); 
+      setDepartmentFilter("all");
     } catch (error) {
       console.error("Refresh error:", error);
       toast.error("Failed to refresh users");

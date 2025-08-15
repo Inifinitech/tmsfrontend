@@ -22,7 +22,6 @@ export default function NotificationPanel({
   const [openContentId, setOpenContentId] = useState<string | null>(null);
   const [currentContent, setCurrentContent] = useState<string>("");
 
-  // Filter announcements based on user traineeType and role
   const filteredAnnouncements = announcements.filter((a) => {
     if (!user) return false;
     if (user.role === "admin" || user.role === "super_admin") return true;
@@ -30,17 +29,14 @@ export default function NotificationPanel({
     return a.recipients === user.traineeType;
   });
 
-  // Sort announcements: unread first by priority (urgent > high > normal), then read by priority
   const sortedAnnouncements = filteredAnnouncements.sort((a, b) => {
     const readAnnouncements = JSON.parse(localStorage.getItem('readAnnouncements') || '[]') as string[];
     const isARead = readAnnouncements.includes(String(a.id));
     const isBRead = readAnnouncements.includes(String(b.id));
 
-    // Unread announcements come first
     if (!isARead && isBRead) return -1;
     if (isARead && !isBRead) return 1;
 
-    // Within read/unread, sort by priority
     const priorityOrder = { urgent: 3, high: 2, normal: 1, low: 0 };
     return priorityOrder[b.priority] - priorityOrder[a.priority];
   });
@@ -142,7 +138,6 @@ export default function NotificationPanel({
         const readAnnouncements = JSON.parse(localStorage.getItem('readAnnouncements') || '[]') as string[];
         const isRead = readAnnouncements.includes(String(a.id));
 
-        // Styling for unread announcements
         const unreadBackgroundColor =
           !isRead
             ? a.priority === "urgent"

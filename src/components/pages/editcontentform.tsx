@@ -13,10 +13,8 @@ import toast from 'react-hot-toast';
 import { Edit } from 'lucide-react';
 import { Lesson, Module } from '@/app/types';
 
-// Define possible module types
 type ModuleType = 'specialized' | 'general' | 'compliance' | 'introductory';
 
-// Define form data types for module and lesson
 interface ModuleFormData {
   title: string;
   description: string;
@@ -41,29 +39,29 @@ interface EditContentFormProps {
 }
 
 export default function EditContentForm({ type, data, onUpdate, onCancel, modules = [] }: EditContentFormProps) {
-  // Initialize formData based on type
-const [formData, setFormData] = useState<ModuleFormData | LessonFormData>(() => {
-  if (type === 'module') {
-    const module = data as Module;
-    const form: ModuleFormData = {
-      title: module.title || '',
-      description: module.description || '',
-      type: module.type as ModuleType || 'specialized',
-      requiredFor: Array.isArray(module.requiredFor) ? module.requiredFor : ['all'],
-    };
-    return form;
-  } else {
-    const lesson = data as Lesson;
-    const form: LessonFormData = {
-      title: lesson.title || '',
-      content: lesson.content || '',
-      module_id: lesson.module_id || '',
-      estimatedTime: lesson.estimated_time?.toString() || '',
-      requiredFor: Array.isArray(lesson.requiredFor) ? lesson.requiredFor : ['all'],
-    };
-    return form;
-  }
-});
+
+  const [formData, setFormData] = useState<ModuleFormData | LessonFormData>(() => {
+    if (type === 'module') {
+      const module = data as Module;
+      const form: ModuleFormData = {
+        title: module.title || '',
+        description: module.description || '',
+        type: module.type as ModuleType || 'specialized',
+        requiredFor: Array.isArray(module.requiredFor) ? module.requiredFor : ['all'],
+      };
+      return form;
+    } else {
+      const lesson = data as Lesson;
+      const form: LessonFormData = {
+        title: lesson.title || '',
+        content: lesson.content || '',
+        module_id: lesson.module_id || '',
+        estimatedTime: lesson.estimated_time?.toString() || '',
+        requiredFor: Array.isArray(lesson.requiredFor) ? lesson.requiredFor : ['all'],
+      };
+      return form;
+    }
+  });
 
   const [loadingUpdate, setLoadingUpdate] = useState(false);
 
