@@ -105,7 +105,7 @@ export default function ExamManagement() {
     marks: '',
     answerFormat: 'sentence'
   });
-  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null); // State for editing question
+  const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [classes, setClasses] = useState<Class[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);

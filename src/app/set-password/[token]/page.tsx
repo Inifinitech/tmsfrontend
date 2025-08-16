@@ -12,6 +12,7 @@ export default function SetPasswordPage() {
   const { token } = useParams();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
   const handleSetPassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,7 +29,7 @@ export default function SetPasswordPage() {
     }
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/reset-password`, {
+      const res = await fetch(`${api}/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, new_password: password }),

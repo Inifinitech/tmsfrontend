@@ -13,7 +13,9 @@ import { useRouter } from 'next/navigation'
 export default function LoginPage() {
   const { signIn, user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [openFGPage, setOpenFGPage] = useState(false);
   const router = useRouter()
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
   useEffect(() => {
     if (user) {
@@ -44,49 +46,107 @@ export default function LoginPage() {
     }
   };
 
+  const handleResetPasswordRequest = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get("email") as string;
+
+    try {
+      const res = await fetch(`${api}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      if (!res.ok) throw new Error("Request failed");
+
+      toast.success("Password reset link sent to your email.");
+    } catch (err) {
+      toast.error("Error sending reset link");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <>
-    {loading ? (
-      <div className="min-h-screen flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      {loading ? (
+        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <AppLoad />
-      </div>
+        </div>
       ) : (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl text-center">Newark Frontiers Training</CardTitle>
-          <CardDescription className="text-center">Access your training materials</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSignIn} className="space-y-4">
-            <div className="space-y-2 mb-6">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="your@email.com"
-                required
-              />
-            </div>
-            <div className="space-y-2 mb-6">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="••••••••"
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full mb-4" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+          <CardHeader>
+            <CardTitle className="text-2xl text-center">
+              {openFGPage ? 'Reset Password' : 'Newark Frontiers Training'}
+            </CardTitle>
+            <CardDescription className="text-center">
+              {openFGPage ? 'Enter your email to receive a reset link.' : 'Access your training materials'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {!openFGPage ? (
+              <form onSubmit={handleSignIn} className="space-y-4">
+                <div className="space-y-2 mb-6">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="your@email.com"
+                    required
+                  />
+                </div>
+                <div className="space-y-2 mb-6">
+                  <Label htmlFor="password">Password</Label>
+                  <Input
+                    id="password"
+                    name="password"
+                    type="password"
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
+                <Button type="submit" className="w-full mb-4" disabled={loading}>
+                  {loading ? 'Signing in...' : 'Sign In'}
+                </Button>
+                <button
+                  type="button"
+                  className="flex text-sm items-center justify-end w-full cursor-pointer"
+                  onClick={() => setOpenFGPage(true)}
+                >
+                  Forgot Password?
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetPasswordRequest} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="your@email.com"
+                    required
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={loading}>
+                  {loading ? 'Sending...' : 'Send Reset Link'}
+                </Button>
+                <button
+                  type="button"
+                  className="flex text-sm items-center justify-end w-full cursor-pointer"
+                  onClick={() => setOpenFGPage(false)}
+                >
+                  Back to Sign In
+                </button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
-    )}
-    </>
   );
 }

@@ -9,6 +9,7 @@ import { toast } from "react-hot-toast";
 
 export default function RequestResetPasswordPage() {
   const [loading, setLoading] = useState(false);
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
   const handleRequest = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -18,7 +19,7 @@ export default function RequestResetPasswordPage() {
     const email = formData.get("email") as string;
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/request-password-reset`, {
+      const res = await fetch(`${api}/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),

@@ -12,6 +12,7 @@ import { useLMS } from '@/app/context/lmscontext';
 import { useAuth } from '@/app/context/auth';
 import { Announcement } from '@/app/types';
 import logo from '../../../public/newark-svg.png'
+import { useRouter } from 'next/navigation';
 
 export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -20,13 +21,15 @@ export default function Dashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
   const { currentExam } = useLMS();
   const { user } = useAuth();
-  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp-api'
+  const router = useRouter()
+  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp'
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (!token) {
       console.error('No access token found');
+      router.push('/login')
       return;
     }
 
