@@ -26,12 +26,14 @@ interface Question {
 }
 
 interface ExamForm {
+  id?: string;
   title: string;
   duration: string;
   date: string;
   passingMarks: string;
   assignTo: string[];
   questions: Question[];
+  status: 'active' | 'draft' | 'released';
 }
 
 interface Class {
@@ -49,6 +51,7 @@ interface Exam {
   passing_marks: number;
   assign_to: string[];
   total_questions: number;
+  status: 'active' | 'draft' | 'released'; // Added status field
 }
 
 interface SubmissionAnswer {
@@ -96,14 +99,15 @@ export default function ExamManagement() {
     date: '',
     passingMarks: '',
     assignTo: [],
-    questions: []
+    questions: [],
+    status: 'active',
   });
   const [currentQuestion, setCurrentQuestion] = useState<Question>({
     id: '',
     question: '',
     type: 'essay',
     marks: '',
-    answerFormat: 'sentence'
+    answerFormat: 'sentence',
   });
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
   const [classes, setClasses] = useState<Class[]>([]);
@@ -111,7 +115,7 @@ export default function ExamManagement() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [submissionForm, setSubmissionForm] = useState<{ exam_id: string; answers: SubmissionAnswer[] }>({
     exam_id: '',
-    answers: []
+    answers: [],
   });
   const [activeExamSubTab, setActiveExamSubTab] = useState<'create' | 'manage' | 'submissions' | 'grading'>('create');
   const [loading, setLoading] = useState(false);
@@ -130,13 +134,13 @@ export default function ExamManagement() {
   const wsRetryCount = useRef(0);
   const maxRetries = 3;
 
-  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp'
+  const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp';
 
   const tabs: Tab[] = [
     { id: 'create', label: 'Create Exam', icon: Plus },
     { id: 'manage', label: 'Manage Exams', icon: FileText },
     { id: 'submissions', label: 'Submissions', icon: Users },
-    { id: 'grading', label: 'Grading', icon: CheckCircle }
+    { id: 'grading', label: 'Grading', icon: CheckCircle },
   ];
 
   useEffect(() => {
@@ -185,7 +189,7 @@ export default function ExamManagement() {
 
     const wsUrl = user.is_admin
       ? `${baseWsUrl}/ws/admin?token=${token}`
-      : `${baseWsUrl}/ws/class/${selectedClass || classes[0].id}?token=${token}`
+      : `${baseWsUrl}/ws/class/${selectedClass || classes[0].id}?token=${token}`;
 
     wsRef.current = new WebSocket(wsUrl);
 
@@ -200,7 +204,7 @@ export default function ExamManagement() {
         toast.success(`New exam assigned: ${data.exam.title}`);
         setExams((prev) => {
           if (prev.some((exam) => exam.id === data.exam.id)) return prev;
-          return [...prev, data.exam];
+          return [...prev, { ...data.exam, status: data.exam.status || 'released' }];
         });
       } else if (data.event === 'submission_created') {
         toast.success(`New submission for exam: ${data.submission.exam_title}`);
@@ -243,8 +247,8 @@ export default function ExamManagement() {
       const response = await fetch(`${api}/classes/`, {
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        }
+          "Authorization": `Bearer ${token}`,
+        },
       });
 
       if (!response.ok) {
@@ -258,7 +262,7 @@ export default function ExamManagement() {
           ...cls,
           class_id: cls.class_id && typeof cls.class_id === 'string' ? cls.class_id : `Unnamed_${cls.id || 'unknown'}`,
           status: cls.status || 'unknown',
-          created_at: cls.created_at || ''
+          created_at: cls.created_at || '',
         }))
         .filter((cls: Class) => cls.id && cls.status === 'active');
       setClasses(validClasses);
@@ -292,8 +296,8 @@ export default function ExamManagement() {
       const response = await fetch(`${api}/exams/`, {
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        }
+          "Authorization": `Bearer ${token}`,
+        },
       });
 
       if (!response.ok) {
@@ -325,8 +329,8 @@ export default function ExamManagement() {
       const response = await fetch(`${api}/submissions/?class_id=${classId}`, {
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        }
+          "Authorization": `Bearer ${token}`,
+        },
       });
 
       if (!response.ok) {
@@ -353,14 +357,14 @@ export default function ExamManagement() {
     }
     setExamForm({
       ...examForm,
-      questions: [...examForm.questions, { ...currentQuestion, id: uuidv4() }]
+      questions: [...examForm.questions, { ...currentQuestion, id: uuidv4() }],
     });
     setCurrentQuestion({
       id: '',
       question: '',
       type: 'essay',
       marks: '',
-      answerFormat: 'sentence'
+      answerFormat: 'sentence',
     });
     toast.success('Question added to exam');
   };
@@ -378,7 +382,7 @@ export default function ExamManagement() {
       ...examForm,
       questions: examForm.questions.map((q) =>
         q.id === editingQuestion.id ? { ...editingQuestion } : q
-      )
+      ),
     });
     setEditingQuestion(null);
     toast.success('Question updated successfully');
@@ -396,56 +400,175 @@ export default function ExamManagement() {
     if (!token) {
       toast.error('No authentication token found');
       setLoading(false);
+      setLoadingCreate(false);
       return;
     }
 
     try {
-      const response = await fetch(`${api}/exams/`, {
-        method: 'POST',
+      const method = examForm.id ? 'PUT' : 'POST';
+      const url = examForm.id ? `${api}/exams/${examForm.id}` : `${api}/exams/`;
+      const response = await fetch(url, {
+        method,
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({
+          id: examForm.id,
           title: examForm.title,
           duration: parseInt(examForm.duration),
           date: examForm.date,
           passing_marks: parseInt(examForm.passingMarks),
           assign_to: examForm.assignTo,
-          questions: examForm.questions.map(q => ({
+          questions: examForm.questions.map((q) => ({
             id: q.id,
             question: q.question,
             type: q.type,
             marks: parseInt(q.marks),
-            answer_format: q.answerFormat
-          }))
-        })
+            answer_format: q.answerFormat,
+          })),
+          status: 'released',
+        }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to create exam');
+        throw new Error(errorData.detail || 'Failed to create or update exam');
       }
 
-      toast.success('Exam created and assigned to selected classes');
-      setExamForm({
-        title: '',
-        duration: '',
-        date: '',
-        passingMarks: '',
-        assignTo: [],
-        questions: []
-      });
-      if (activeExamSubTab === 'manage') {
-        handleFetchExams();
+      toast.success(examForm.id ? 'Exam updated and assigned to selected classes' : 'Exam created and assigned to selected classes');
+      resetForm();
+      if (activeExamSubTab !== 'manage') {
+        setActiveExamSubTab('manage');
       }
+      handleFetchExams();
     } catch (error) {
-      console.error('Error creating exam:', error);
-      toast.error('Failed to create exam');
+      console.error('Error creating/updating exam:', error);
+      toast.error('Failed to create or update exam');
     } finally {
       setLoading(false);
       setLoadingCreate(false);
     }
+  };
+
+  const handleSaveAsDraft = async () => {
+    if (!examForm.title || !examForm.duration || !examForm.date || !examForm.passingMarks || !examForm.questions.length) {
+      toast.error('Please fill in all required fields and add at least one question');
+      return;
+    }
+
+    setLoading(true);
+    setLoadingCreate(true);
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      toast.error('No authentication token found');
+      setLoading(false);
+      setLoadingCreate(false);
+      return;
+    }
+
+    try {
+      const method = examForm.id ? 'PUT' : 'POST';
+      const url = examForm.id ? `${api}/exams/${examForm.id}` : `${api}/exams/`;
+      const response = await fetch(url, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          id: examForm.id,
+          title: examForm.title,
+          duration: parseInt(examForm.duration),
+          date: examForm.date,
+          passing_marks: parseInt(examForm.passingMarks),
+          assign_to: examForm.assignTo, // Saved but not assigned to classes yet
+          questions: examForm.questions.map((q) => ({
+            id: q.id,
+            question: q.question,
+            type: q.type,
+            marks: parseInt(q.marks),
+            answer_format: q.answerFormat,
+          })),
+          status: 'draft',
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to save exam as draft');
+      }
+
+      toast.success(examForm.id ? 'Exam draft updated successfully' : 'Exam saved as draft');
+      resetForm();
+      if (activeExamSubTab !== 'manage') {
+        setActiveExamSubTab('manage');
+      }
+      handleFetchExams();
+    } catch (error) {
+      console.error('Error saving exam as draft:', error);
+      toast.error('Failed to save exam as draft');
+    } finally {
+      setLoading(false);
+      setLoadingCreate(false);
+    }
+  };
+
+  const handleEditExam = async (exam: Exam) => {
+    try {
+      const response = await fetch(`${api}/exams/${exam.id}`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('access_token')}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to fetch exam details');
+      }
+
+      const examData = await response.json();
+      setExamForm({
+        id: examData.id,
+        title: examData.title,
+        duration: examData.duration.toString(),
+        date: examData.date,
+        passingMarks: examData.passing_marks.toString(),
+        assignTo: examData.assign_to || [],
+        questions: examData.questions.map((q: any) => ({
+          id: q.id,
+          question: q.question,
+          type: q.type,
+          marks: q.marks.toString(),
+          answerFormat: q.answer_format,
+        })),
+        status: examData.status || 'draft',
+      });
+      setActiveExamSubTab('create');
+    } catch (error) {
+      console.error('Error fetching exam details:', error);
+      toast.error('Failed to load exam for editing');
+    }
+  };
+
+  const resetForm = () => {
+    setExamForm({
+      title: '',
+      duration: '',
+      date: '',
+      passingMarks: '',
+      assignTo: [],
+      questions: [],
+      status: 'draft',
+    });
+    setCurrentQuestion({
+      id: '',
+      question: '',
+      type: 'essay',
+      marks: '',
+      answerFormat: 'sentence',
+    });
   };
 
   const handleSubmitExam = async () => {
@@ -467,13 +590,13 @@ export default function ExamManagement() {
         method: 'POST',
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({
           exam_id: submissionForm.exam_id,
           submitted_at: new Date().toISOString(),
-          answers: submissionForm.answers
-        })
+          answers: submissionForm.answers,
+        }),
       });
 
       if (!response.ok) {
@@ -500,7 +623,7 @@ export default function ExamManagement() {
     const updatedAnswers = submission.answers.map((answer) => ({
       question_id: answer.question_id,
       answer_text: answer.answer_text,
-      awarded_marks: answer.awarded_marks || 0
+      awarded_marks: answer.awarded_marks || 0,
     }));
 
     try {
@@ -509,13 +632,13 @@ export default function ExamManagement() {
         method: 'PUT',
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
+          "Authorization": `Bearer ${token}`,
         },
         body: JSON.stringify({
           score: updatedAnswers.reduce((sum, a) => sum + (a.awarded_marks || 0), 0),
           graded: true,
-          answers: updatedAnswers
-        })
+          answers: updatedAnswers,
+        }),
       });
 
       if (!response.ok) {
@@ -547,8 +670,8 @@ export default function ExamManagement() {
       const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        }
+          "Authorization": `Bearer ${token}`,
+        },
       });
       if (!response.ok) {
         const errorData = await response.json();
@@ -557,7 +680,7 @@ export default function ExamManagement() {
       const data = await response.json();
 
       const total = data.passed.length + data.failed.length;
-      const allScores = [...data.passed, ...data.failed].map(s => s.score);
+      const allScores = [...data.passed, ...data.failed].map((s) => s.score);
       const averageScore = Math.round(allScores.reduce((a, b) => a + b, 0) / total);
 
       const gradeDist = calculateGradeDistribution(allScores);
@@ -568,7 +691,7 @@ export default function ExamManagement() {
         failedTrainees: data.failed.length,
         needsMarking: data.ungraded.length,
         averageScore: averageScore,
-        gradeDistribution: gradeDist
+        gradeDistribution: gradeDist,
       });
     } catch (error) {
       console.error('Error', error);
@@ -601,9 +724,13 @@ export default function ExamManagement() {
 
   function calculateGradeDistribution(scores: number[]) {
     const dist = {
-      A: 0, B: 0, C: 0, D: 0, F: 0
+      A: 0,
+      B: 0,
+      C: 0,
+      D: 0,
+      F: 0,
     };
-    scores.forEach(score => {
+    scores.forEach((score) => {
       if (score >= 90) dist.A++;
       else if (score >= 80) dist.B++;
       else if (score >= 70) dist.C++;
@@ -613,11 +740,11 @@ export default function ExamManagement() {
 
     const total = scores.length;
     return [
-      { grade: 'A (90-100)', count: dist.A, percentage: (dist.A / total) * 100 },
-      { grade: 'B (80-89)', count: dist.B, percentage: (dist.B / total) * 100 },
-      { grade: 'C (70-79)', count: dist.C, percentage: (dist.C / total) * 100 },
-      { grade: 'D (60-69)', count: dist.D, percentage: (dist.D / total) * 100 },
-      { grade: 'F (Below 60)', count: dist.F, percentage: (dist.F / total) * 100 }
+      { grade: 'A (90-100)', count: dist.A, percentage: total ? (dist.A / total) * 100 : 0 },
+      { grade: 'B (80-89)', count: dist.B, percentage: total ? (dist.B / total) * 100 : 0 },
+      { grade: 'C (70-79)', count: dist.C, percentage: total ? (dist.C / total) * 100 : 0 },
+      { grade: 'D (60-69)', count: dist.D, percentage: total ? (dist.D / total) * 100 : 0 },
+      { grade: 'F (Below 60)', count: dist.F, percentage: total ? (dist.F / total) * 100 : 0 },
     ];
   }
 
@@ -648,13 +775,13 @@ export default function ExamManagement() {
             <Loading />
           </div>
         ) : (
-          <Card className='bg-cyan-50'>
+          <Card className="bg-cyan-50">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <GraduationCap className="w-5 h-5" />
-                <span>Create New Exam</span>
+                <span>{examForm.id ? 'Edit Exam' : 'Create New Exam'}</span>
               </CardTitle>
-              <CardDescription>Design and configure exam parameters</CardDescription>
+              <CardDescription>{examForm.id ? 'Modify exam parameters and questions' : 'Design and configure exam parameters'}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -714,17 +841,17 @@ export default function ExamManagement() {
                   {classes.map((classItem) => (
                     <Badge
                       key={classItem.id}
-                      variant={examForm.assignTo.includes(classItem.id) ? "default" : "outline"}
+                      variant={examForm.assignTo.includes(classItem.id) ? 'default' : 'outline'}
                       className="cursor-pointer"
                       onClick={() => {
                         if (loading) return;
                         const updated = examForm.assignTo.includes(classItem.id)
-                          ? examForm.assignTo.filter(c => c !== classItem.id)
+                          ? examForm.assignTo.filter((c) => c !== classItem.id)
                           : [...examForm.assignTo, classItem.id];
                         setExamForm({ ...examForm, assignTo: updated });
                       }}
                     >
-                      {classItem.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                      {classItem.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                     </Badge>
                   ))}
                 </div>
@@ -801,9 +928,11 @@ export default function ExamManagement() {
 
               <div className="flex space-x-2">
                 <Button onClick={handleCreateExam} className="flex-1" disabled={loading}>
-                  {loading ? 'Creating...' : 'Create & Assign Exam'}
+                  {examForm.id && examForm.status === 'draft' ? 'Release Exam' : 'Create & Assign Exam'}
                 </Button>
-                <Button variant="outline" disabled={loading}>Save as Draft</Button>
+                <Button variant="outline" onClick={handleSaveAsDraft} disabled={loading}>
+                  Save as Draft
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -811,10 +940,10 @@ export default function ExamManagement() {
       )}
 
       {activeExamSubTab === 'manage' && (
-        (loadingManageTab ? (
-          <ManageTabLoadingSkeleton /> 
+        loadingManageTab ? (
+          <ManageTabLoadingSkeleton />
         ) : (
-          <Card className='bg-purple-50'>
+          <Card className="bg-purple-50">
             <CardHeader>
               <CardTitle>Active Exams</CardTitle>
               <CardDescription>Monitor and manage assigned exams</CardDescription>
@@ -828,7 +957,9 @@ export default function ExamManagement() {
                     <div key={exam.id} className="border rounded-lg p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
-                          <h4 className="font-semibold">{exam.title}</h4>
+                          <h4 className="font-semibold">
+                            {exam.title} {exam.status === 'draft' && <Badge variant="outline">Draft</Badge>}
+                          </h4>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
                             <span>Duration: {exam.duration} min</span>
                             <span>Date: {new Date(exam.date).toLocaleDateString()}</span>
@@ -840,7 +971,7 @@ export default function ExamManagement() {
                                 ? exam.assign_to
                                     .map((classId) => {
                                       const classData = classes.find((cls) => cls.id === classId);
-                                      return classData ? classData.class_id || classId : classId;
+                                      return classData ? classData.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase()) : classId;
                                     })
                                     .join(', ')
                                 : 'None'}
@@ -848,7 +979,7 @@ export default function ExamManagement() {
                           </div>
                         </div>
                         <div className="flex space-x-2 ml-4">
-                          <Button size="sm" variant="outline">
+                          <Button size="sm" variant="outline" onClick={() => handleEditExam(exam)}>
                             <Edit className="w-4 h-4" />
                           </Button>
                         </div>
@@ -859,11 +990,11 @@ export default function ExamManagement() {
               </div>
             </CardContent>
           </Card>
-        ))
+        )
       )}
 
       {activeExamSubTab === 'submissions' && (
-        (loadingSubmissionTab ? (
+        loadingSubmissionTab ? (
           <SubmissionTabLoadingSkeleton />
         ) : (
           <Card className="bg-blue-100">
@@ -938,14 +1069,14 @@ export default function ExamManagement() {
               )}
             </CardContent>
           </Card>
-        ))
+        )
       )}
 
       {activeExamSubTab === 'grading' && (
         loadingGradeTab ? (
           <GradingTabLoadingSkeleton />
         ) : (
-          <Card className='bg-indigo-100'>
+          <Card className="bg-indigo-100">
             <CardHeader>
               <CardTitle>Grading Center</CardTitle>
               <CardDescription>Review and finalize exam grades</CardDescription>
@@ -965,7 +1096,7 @@ export default function ExamManagement() {
                             : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
                         }`}
                       >
-                        {cls.class_id.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                        {cls.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                       </button>
                     ))}
                   </div>
