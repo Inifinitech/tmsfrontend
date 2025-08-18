@@ -7,10 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "react-hot-toast";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function SetPasswordPage() {
   const { token } = useParams();
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
   const router = useRouter();
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
@@ -57,13 +60,27 @@ export default function SetPasswordPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSetPassword} className="space-y-4">
-            <div>
-              <Label htmlFor="password">New Password</Label>
-              <Input type="password" id="password" name="password" required />
+            <div className="relative">
+              <Label htmlFor="password" className="py-2">New Password</Label>
+              <Input type={showPassword ? "text" : "password"} id="password" name="password" required />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute top-[38px] right-4 text-gray-500 hover:text-gray-800"
+              >
+                {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
             </div>
-            <div>
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input type="password" id="confirmPassword" name="confirmPassword" required />
+            <div className="relative">
+              <Label htmlFor="confirmPassword" className="py-2">Confirm Password</Label>
+              <Input type={showConfirm ? "text" : "password"} id="confirmPassword" name="confirmPassword" required />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="absolute top-[38px] right-4 text-gray-500 hover:text-gray-800"
+              >
+                {showConfirm ? <Eye size={20} /> : <EyeOff size={20} />}
+              </button>
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? "Setting..." : "Set Password"}

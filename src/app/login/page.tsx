@@ -9,11 +9,13 @@ import { toast } from 'react-hot-toast';
 import { useAuth } from '../context/auth';
 import AppLoad from '@/components/pages/apploadpage';
 import { useRouter } from 'next/navigation'
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const { signIn, user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [openFGPage, setOpenFGPage] = useState(false);
+  const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
@@ -60,9 +62,11 @@ export default function LoginPage() {
         body: JSON.stringify({ email }),
       });
 
+      const data = await res.json()
+
       if (!res.ok) throw new Error("Request failed");
 
-      toast.success("Password reset link sent to your email.");
+      toast.success(data.message);
     } catch (err) {
       toast.error("Error sending reset link");
     } finally {
@@ -71,11 +75,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       {loading ? (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <AppLoad />
-        </div>
       ) : (
         <Card className="w-full max-w-md">
           <CardHeader>
@@ -99,15 +101,22 @@ export default function LoginPage() {
                     required
                   />
                 </div>
-                <div className="space-y-2 mb-6">
+                <div className="space-y-2 mb-6 relative">
                   <Label htmlFor="password">Password</Label>
                   <Input
                     id="password"
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     required
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className='absolute right-3 top-[32px] text-gray-500 hover:text-gray-800'
+                  >
+                    {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+                  </button>
                 </div>
                 <Button type="submit" className="w-full mb-4" disabled={loading}>
                   {loading ? 'Signing in...' : 'Sign In'}
