@@ -33,7 +33,7 @@ interface ExamForm {
   passingMarks: string;
   assignTo: string[];
   questions: Question[];
-  status: 'active' | 'draft' | 'released';
+  status: 'active' | 'draft' | 'archived';
 }
 
 interface Class {
@@ -51,7 +51,7 @@ interface Exam {
   passing_marks: number;
   assign_to: string[];
   total_questions: number;
-  status: 'active' | 'draft' | 'released'; // Added status field
+  status: 'active' | 'draft' | 'archived'; // Added status field
 }
 
 interface SubmissionAnswer {
@@ -128,6 +128,7 @@ export default function ExamManagement() {
   const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false);
   const [loadingGradeTab, setLoadingGradeTab] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all")
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -177,6 +178,14 @@ export default function ExamManagement() {
   useEffect(() => {
     fetchExamsForClass();
   }, [selectedGradeClass]);
+
+  const filteredExams = exams.filter((exams) => 
+    statusFilter === "all" ? true : exams.status === statusFilter
+  );
+
+  useEffect(() => {
+
+  }, [])
 
   const setupWebSocket = async () => {
     if (!user || !classes.length) return;
@@ -266,10 +275,10 @@ export default function ExamManagement() {
         }))
         .filter((cls: Class) => cls.id && cls.status === 'active');
       setClasses(validClasses);
-      if (validClasses.length > 0 && !selectedClass) {
-        setSelectedClass(validClasses[0].id);
-        setSelectedGradeClass(validClasses[0].id);
-      }
+      // if (validClasses.length > 0 && !selectedClass) {
+      //   setSelectedClass(validClasses[0].id);
+      //   setSelectedGradeClass(validClasses[0].id);
+      // }
       if (validClasses.length === 0) {
         toast.success('No valid classes found after filtering');
       }
@@ -293,7 +302,7 @@ export default function ExamManagement() {
     setLoadingManageTab(true);
     try {
       setLoading(true);
-      const response = await fetch(`${api}/exams/`, {
+      const response = await fetch(`${api}/exams/all`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -427,7 +436,7 @@ export default function ExamManagement() {
             marks: parseInt(q.marks),
             answer_format: q.answerFormat,
           })),
-          status: 'released',
+          status: 'active',
         }),
       });
 
@@ -571,51 +580,88 @@ export default function ExamManagement() {
     });
   };
 
-  const handleSubmitExam = async () => {
-    if (!submissionForm.exam_id || !submissionForm.answers.length) {
-      toast.error('Please select an exam and provide answers');
-      return;
-    }
+  const handleChangeStatus = async (examId: string, newStatus: "draft" | "active" | "archived") => {
 
     setLoading(true);
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      toast.error('No authentication token found');
-      setLoading(false);
-      return;
-    }
-
     try {
-      const response = await fetch(`${api}/submissions/`, {
-        method: 'POST',
+      const response = await fetch(`${api}/exams/${examId}`, {
+        method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          "Authorization": `Bearer ${localStorage.getItem('access_token')}`,
         },
-        body: JSON.stringify({
-          exam_id: submissionForm.exam_id,
-          submitted_at: new Date().toISOString(),
-          answers: submissionForm.answers,
-        }),
+        body: JSON.stringify({ status: newStatus }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to submit exam');
+        throw new Error(errorData.detail || "Failed to update exam status");
       }
 
-      toast.success('Exam submitted successfully');
-      setSubmissionForm({ exam_id: '', answers: [] });
-      if (activeExamSubTab === 'submissions' && selectedClass) {
-        handleFetchSubmissions(selectedClass);
-      }
-    } catch (error) {
-      console.error('Error submitting exam:', error);
-      toast.error('Failed to submit exam');
+      const updatedExam = await response.json();
+      setExams((prevExams) =>
+        prevExams.map((exam) =>
+          exam.id === examId ? { ...exam, status: updatedExam.status } : exam
+        )
+      );
+      toast.success(`Exam status updated to ${newStatus}`);
+    } catch (error: any) {
+      console.error("Error updating exam status:", error);
+      toast.error(error.message.includes("Cannot update question")
+        ? "Cannot modify questions with submissions for an active exam"
+        : error.message.includes("Invalid UUID")
+        ? `Invalid UUID in request: ${error.message}`
+        : error.message || "Failed to update exam status");
     } finally {
       setLoading(false);
     }
   };
+
+  // const handleSubmitExam = async () => {
+  //   if (!submissionForm.exam_id || !submissionForm.answers.length) {
+  //     toast.error('Please select an exam and provide answers');
+  //     return;
+  //   }
+
+  //   setLoading(true);
+  //   const token = localStorage.getItem('access_token');
+  //   if (!token) {
+  //     toast.error('No authentication token found');
+  //     setLoading(false);
+  //     return;
+  //   }
+
+  //   try {
+  //     const response = await fetch(`${api}/submissions/`, {
+  //       method: 'POST',
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         "Authorization": `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //         exam_id: submissionForm.exam_id,
+  //         submitted_at: new Date().toISOString(),
+  //         answers: submissionForm.answers,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       const errorData = await response.json();
+  //       throw new Error(errorData.detail || 'Failed to submit exam');
+  //     }
+
+  //     toast.success('Exam submitted successfully');
+  //     setSubmissionForm({ exam_id: '', answers: [] });
+  //     if (activeExamSubTab === 'submissions' && selectedClass) {
+  //       handleFetchSubmissions(selectedClass);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error submitting exam:', error);
+  //     toast.error('Failed to submit exam');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const handleGradeSubmission = async (submission: Submission) => {
     const token = localStorage.getItem('access_token');
@@ -947,18 +993,34 @@ export default function ExamManagement() {
             <CardHeader>
               <CardTitle>Active Exams</CardTitle>
               <CardDescription>Monitor and manage assigned exams</CardDescription>
+                <div className='flex space-y-1'>
+                  <Select
+                    value={statusFilter}
+                    onValueChange={(value) => setStatusFilter(value as "all" | "active" | "draft" | "archived")}
+                  >
+                    <SelectTrigger className='w-[130px]'>
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All Statuses</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="draft">Drafts</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {exams.length === 0 ? (
                   <p className="text-gray-600">No exams available. Create an exam to see it here.</p>
                 ) : (
-                  exams.map((exam) => (
+                  filteredExams.map((exam) => (
                     <div key={exam.id} className="border rounded-lg p-4">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h4 className="font-semibold">
-                            {exam.title} {exam.status === 'draft' && <Badge variant="outline">Draft</Badge>}
+                            {exam.title} {<Badge variant={exam.status==='active' ? 'default' : 'outline'}>{exam.status }</Badge>}
                           </h4>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
                             <span>Duration: {exam.duration} min</span>
@@ -979,6 +1041,22 @@ export default function ExamManagement() {
                           </div>
                         </div>
                         <div className="flex space-x-2 ml-4">
+                          <Select
+                            value={exam.status}
+                            onValueChange={(value: "draft" | "active" | "archived") =>
+                              handleChangeStatus(exam.id, value)
+                            }
+                            disabled={loading}
+                          >
+                            <SelectTrigger className="w-[120px]">
+                              <SelectValue placeholder="Change Status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="draft">Draft</SelectItem>
+                              <SelectItem value="active">Active</SelectItem>
+                              <SelectItem value="archived">Archived</SelectItem>
+                            </SelectContent>
+                          </Select>
                           <Button size="sm" variant="outline" onClick={() => handleEditExam(exam)}>
                             <Edit className="w-4 h-4" />
                           </Button>

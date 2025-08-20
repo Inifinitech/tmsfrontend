@@ -29,6 +29,17 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
   const { modules, setCurrentLesson, isLessonCompleted, exams, setCurrentExam, submittedExams } = useLMS();
   const { user, logout } = useAuth();
   const router = useRouter()
+  const token = localStorage.getItem('access_token')
+
+    useEffect(() => {
+    if (!user) {
+      const timeout = setTimeout(() => {
+        router.push("/login");
+      }, 1500); // give user 1.5s to see the message
+
+      return () => clearTimeout(timeout);
+    }
+  }, [user, router]);
 
   const capitalize = (str: string) => {
     if (!str) return 'Unknown';
@@ -46,11 +57,7 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
       .join(' ')
   }
 
-  if (!user) {
-    useEffect(() => {
-      router.push('/login')
-    }, [user, router])
-    
+  if (!user) {   
     return (
       <div className="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 p-4">
         <p className="text-red-600">No user logged in. Redirecting to login ...</p>

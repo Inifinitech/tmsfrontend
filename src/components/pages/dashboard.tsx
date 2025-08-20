@@ -28,7 +28,7 @@ export default function Dashboard() {
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (!token) {
-      console.error('No access token found');
+      // console.error('No access token found');
       router.push('/login')
       return;
     }
