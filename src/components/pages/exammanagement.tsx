@@ -11,11 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import Loading from './loadingcomponents';
-import { Plus, FileText, Users, CheckCircle, GraduationCap, Edit } from 'lucide-react';
+import { Plus, FileText, Users, CheckCircle, GraduationCap, Edit, Download } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
+import * as XLSX from 'xlsx'
 
 interface Question {
   id: string;
@@ -69,6 +70,7 @@ interface Submission {
   exam_id: string;
   trainee_id: string;
   submitted_at: string;
+  percentage: number;
   score: number | null;
   graded: boolean;
   answers: SubmissionAnswer[];
@@ -82,7 +84,16 @@ interface GradingStats {
   failedTrainees: number;
   needsMarking: number;
   averageScore: number;
+  totalExamMarks: number;
   gradeDistribution: { grade: string; count: number; percentage: number }[];
+  traineeResults: TraineeResult[];
+}
+
+interface TraineeResult {
+  trainee_name: string;
+  score: number | null;
+  percentage: number | null;
+  passed: boolean;
 }
 
 interface Tab {
@@ -709,42 +720,66 @@ export default function ExamManagement() {
     }
   };
 
-  const handleFetchGradeStats = async (examId: String) => {
-    const token = localStorage.getItem('access_token');
-    try {
-      setLoadingGradeTab(true);
-      const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || "Failed to stats grade");
-      }
-      const data = await response.json();
+const handleFetchGradeStats = async (examId: string) => {
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    toast.error('No authentication token found');
+    return;
+  }
 
-      const total = data.passed.length + data.failed.length;
-      const allScores = [...data.passed, ...data.failed].map((s) => s.score);
-      const averageScore = Math.round(allScores.reduce((a, b) => a + b, 0) / total);
-
-      const gradeDist = calculateGradeDistribution(allScores);
-
-      setGradingStats({
-        totalSubmissions: total,
-        passedTrainees: data.passed.length,
-        failedTrainees: data.failed.length,
-        needsMarking: data.ungraded.length,
-        averageScore: averageScore,
-        gradeDistribution: gradeDist,
-      });
-    } catch (error) {
-      console.error('Error', error);
-    } finally {
-      setLoadingGradeTab(false);
+  setLoadingGradeTab(true);
+  try {
+    const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch grading stats");
     }
-  };
+    const data = await response.json();
+
+    const totalSubmissions = data.passed.length + data.failed.length + data.ungraded.length;
+    // Use percentage for grade distribution and average
+    const allPercentages = [...data.passed, ...data.failed]
+      .filter((s: Submission) => s.percentage !== null)
+      .map((s: Submission) => s.percentage);
+    const totalExamMarks = data.totalExamMarks || 100;
+    const averageScore = allPercentages.length
+      ? Number((allPercentages.reduce((a: number, b: number) => a + b, 0) / allPercentages.length).toFixed(2))
+      : 0;
+
+    const selectedExam = exams.find((exam) => exam.id === examId);
+    const passingMarks = selectedExam ? selectedExam.passing_marks : 70;
+
+    const traineeResults: TraineeResult[] = [...data.passed, ...data.failed, ...data.ungraded].map((submission: Submission) => ({
+      trainee_name: submission.trainee_name,
+      score: submission.score,
+      percentage: submission.percentage,
+      passed: submission.passed !== null ? submission.passed : false,
+    }));
+
+    const gradeDist = calculateGradeDistribution(allPercentages);
+
+    setGradingStats({
+      totalSubmissions,
+      passedTrainees: data.passed.length,
+      failedTrainees: data.failed.length,
+      needsMarking: data.ungraded.length,
+      averageScore,
+      totalExamMarks,
+      gradeDistribution: gradeDist,
+      traineeResults,
+    });
+  } catch (error) {
+    console.error('Error fetching grading stats:', error);
+    toast.error('Failed to fetch grading stats');
+  } finally {
+    setLoadingGradeTab(false);
+  }
+};
 
   const fetchExamsForClass = async () => {
     if (!selectedGradeClass) return;
@@ -768,31 +803,56 @@ export default function ExamManagement() {
     }
   };
 
-  function calculateGradeDistribution(scores: number[]) {
-    const dist = {
-      A: 0,
-      B: 0,
-      C: 0,
-      D: 0,
-      F: 0,
-    };
-    scores.forEach((score) => {
-      if (score >= 90) dist.A++;
-      else if (score >= 80) dist.B++;
-      else if (score >= 70) dist.C++;
-      else if (score >= 60) dist.D++;
-      else dist.F++;
+  const calculateGradeDistribution = (percentages: number[]) => {
+    const gradeRanges = [
+      { grade: '90-100', min: 90, max: 100 },
+      { grade: '80-89', min: 80, max: 89 },
+      { grade: '70-79', min: 70, max: 79 },
+      { grade: '60-69', min: 60, max: 69 },
+      { grade: '0-59', min: 0, max: 59 },
+    ];
+
+    const totalSubmissions = percentages.length;
+    const distribution = gradeRanges.map((range) => {
+      const count = percentages.filter((percentage) => percentage >= range.min && percentage <= range.max).length;
+      return {
+        grade: range.grade,
+        count,
+        percentage: totalSubmissions ? Number(((count / totalSubmissions) * 100).toFixed(2)) : 0,
+      };
     });
 
-    const total = scores.length;
-    return [
-      { grade: 'A (90-100)', count: dist.A, percentage: total ? (dist.A / total) * 100 : 0 },
-      { grade: 'B (80-89)', count: dist.B, percentage: total ? (dist.B / total) * 100 : 0 },
-      { grade: 'C (70-79)', count: dist.C, percentage: total ? (dist.C / total) * 100 : 0 },
-      { grade: 'D (60-69)', count: dist.D, percentage: total ? (dist.D / total) * 100 : 0 },
-      { grade: 'F (Below 60)', count: dist.F, percentage: total ? (dist.F / total) * 100 : 0 },
+    return distribution
+  };
+
+  const handleDownloadXLSX = () => {
+    if (!gradingStats || !selectedExamId) {
+      toast.error('No data available to download');
+      return;
+    }
+
+    const selectedExam = exams.find((exam) => exam.id === selectedExamId);
+    const worksheetData = gradingStats.traineeResults.map((result) => ({
+      'Trainee Name': result.trainee_name,
+      'Score': result.score ?? 'Pending',
+      'Percentage (%)': result.percentage ?? 'Pending',
+      'Status': result.passed ? 'Passed' : 'Failed',
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Grading Report');
+    
+    // Set column widths
+    worksheet['!cols'] = [
+      { wch: 20 }, // Trainee Name
+      { wch: 10 }, // Score
+      { wch: 12 }, // Percentage
+      { wch: 10 }, // Status
     ];
-  }
+
+    XLSX.writeFile(workbook, `Grading_Report_${selectedExam?.title || 'Exam'}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -1160,57 +1220,71 @@ export default function ExamManagement() {
               <CardDescription>Review and finalize exam grades</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <div>
                   <Label className="mb-2 block">Select Class</Label>
                   <div className="flex flex-wrap gap-2">
-                    {classes.map((cls) => (
-                      <button
-                        key={cls.id}
-                        onClick={() => setSelectedGradeClass(cls.id)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-                          selectedGradeClass === cls.id
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
-                        }`}
-                      >
-                        {cls.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
-                      </button>
-                    ))}
+                    {classes.length === 0 ? (
+                      <p className="text-gray-600">No classes available.</p>
+                    ) : (
+                      classes.map((cls) => (
+                        <button
+                          key={cls.id}
+                          onClick={() => setSelectedGradeClass(cls.id)}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+                            selectedGradeClass === cls.id
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
+                          }`}
+                        >
+                          {cls.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
-                <div>
-                  <Label className="mb-2 block mt-4">Select Exam</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {exams.map((exam) => (
-                      <button
-                        key={exam.id}
-                        onClick={() => setSelectedExamId(exam.id)}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium border ${
-                          selectedExamId === exam.id
-                            ? 'bg-purple-600 text-white'
-                            : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
-                        }`}
-                      >
-                        {exam.title}
-                      </button>
-                    ))}
+                {selectedGradeClass && (
+                  <div>
+                    <Label className="mb-2 block mt-4">Select Exam</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {exams.length === 0 ? (
+                        <p className="text-gray-600">No exams available for this class.</p>
+                      ) : (
+                        exams.map((exam) => (
+                          <button
+                            key={exam.id}
+                            onClick={() => setSelectedExamId(exam.id)}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+                              selectedExamId === exam.id
+                                ? 'bg-purple-600 text-white'
+                                : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
+                            }`}
+                          >
+                            {exam.title}
+                          </button>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-                {gradingStats ? (
-                  <div className="space-y-6">
-                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                )}
+                {selectedGradeClass === null ? (
+                  <p className="text-gray-600">Select a class to view exams.</p>
+                ) : selectedExamId === null ? (
+                  <p className="text-gray-600">Select an exam to view grading stats.</p>
+                ) : gradingStats ? (
+                  <div className="space-y-8">
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                       <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-blue-600">{gradingStats.totalSubmissions}</div>
                         <div className="text-sm text-blue-700">Total Submissions</div>
                       </div>
                       <div className="bg-cyan-50 dark:bg-cyan-950/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-cyan-600">{gradingStats.passedTrainees}</div>
-                        <div className="text-sm text-cyan-700">Successful</div>
+                        <div className="text-sm text-cyan-700">Passed</div>
                       </div>
                       <div className="bg-red-50 dark:bg-red-950/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-red-600">{gradingStats.failedTrainees}</div>
-                        <div className="text-sm text-red-700">Unsuccessful</div>
+                        <div className="text-sm text-red-700">Failed</div>
                       </div>
                       <div className="bg-orange-50 dark:bg-orange-950/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-orange-600">{gradingStats.needsMarking}</div>
@@ -1219,6 +1293,10 @@ export default function ExamManagement() {
                       <div className="bg-purple-50 dark:bg-purple-950/20 p-4 rounded-lg">
                         <div className="text-2xl font-bold text-purple-600">{gradingStats.averageScore}%</div>
                         <div className="text-sm text-purple-700">Avg Score</div>
+                      </div>
+                      <div className="bg-teal-50 dark:bg-teal-950/20 p-4 rounded-lg">
+                        <div className="text-2xl font-bold text-teal-600">{gradingStats.totalExamMarks}</div>
+                        <div className="text-sm text-teal-700">Total Exam Marks</div>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1241,6 +1319,55 @@ export default function ExamManagement() {
                           ))}
                         </div>
                       </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-medium">Trainee Results</h4>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleDownloadXLSX}
+                          disabled={!gradingStats.traineeResults.length}
+                        >
+                          <Download className="w-4 h-4 mr-2" />
+                          Download Report
+                        </Button>
+                      </div>
+                      {gradingStats.traineeResults.length === 0 ? (
+                        <p className="text-gray-600">No trainee results available.</p>
+                      ) : (
+                        <div className="border rounded-lg overflow-x-auto">
+                          <table className="w-full text-sm">
+                            <thead>
+                              <tr className="bg-gray-100 dark:bg-gray-800">
+                                <th className="p-3 text-left">Trainee Name</th>
+                                <th className="p-3 text-left">Score</th>
+                                <th className="p-3 text-left">Percentage</th>
+                                <th className="p-3 text-left">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {gradingStats.traineeResults.map((result, index) => (
+                                <tr
+                                  key={index}
+                                  className={`border-t ${
+                                    result.passed ? 'bg-green-50 dark:bg-green-950/20' : 'bg-red-50 dark:bg-red-950/20'
+                                  }`}
+                                >
+                                  <td className="p-3">{result.trainee_name}</td>
+                                  <td className="p-3">{result.score ?? 'Pending'}</td>
+                                  <td className="p-3">{result.percentage !== null ? `${result.percentage}%` : 'Pending'}</td>
+                                  <td className="p-3">
+                                    <Badge variant={result.passed ? 'default' : 'destructive'}>
+                                      {result.passed ? 'Passed' : 'Failed'}
+                                    </Badge>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
