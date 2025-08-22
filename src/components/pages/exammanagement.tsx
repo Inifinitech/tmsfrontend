@@ -72,6 +72,7 @@ interface Submission {
   submitted_at: string;
   percentage: number;
   score: number | null;
+  passed: boolean | null;
   graded: boolean;
   answers: SubmissionAnswer[];
   trainee_name: string;
