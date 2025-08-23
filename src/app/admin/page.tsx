@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo, School2, Clipboard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
@@ -18,6 +18,7 @@ import Loading from '@/components/pages/loadingcomponents';
 import UserManagement from '@/components/pages/usermanagement';
 import ContentManagement from '@/components/pages/contentmanagement';
 import ExamManagement from '@/components/pages/exammanagement';
+import ClassManagement from '@/components/pages/classmanagement';
 import Communications from '@/components/pages/communications';
 
 export default function AdminDashboard() {
@@ -248,7 +249,7 @@ export default function AdminDashboard() {
                     : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
               >
-                <Cog className="w-4 h-4 inline mr-2"/>
+                <Clipboard className="w-4 h-4 inline mr-2"/>
                 Content Management
               </button>
               <button
@@ -261,6 +262,17 @@ export default function AdminDashboard() {
               >
                 <GraduationCap className="w-4 h-4 inline mr-2"/>
                 Exam Management
+              </button>
+              <button
+                onClick={() => setActiveTab('classes')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'classes'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <School2 className="w-4 h-4 inline mr-2"/>
+                Class Management
               </button>
               <button
                 onClick={() => setActiveTab('communications')}
@@ -553,6 +565,7 @@ export default function AdminDashboard() {
         {activeTab === 'users' && <UserManagement />}
         {activeTab === 'content' && <ContentManagement />}
         {activeTab === 'exams' && <ExamManagement />}
+        {activeTab === 'classes' && <ClassManagement />}
         {activeTab === 'communications' && <Communications />}
       </div> 
     </div>
