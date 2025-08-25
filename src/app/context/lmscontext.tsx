@@ -635,7 +635,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
     wsRef.current.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        console.log("WebSocket message received:", data);
+        // console.log("WebSocket message received:", data);
 
         if (
           data?.event === 'exam_created' &&

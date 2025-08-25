@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw } from 'lucide-react';
@@ -57,16 +58,29 @@ export default function ClassManagement() {
   const [selectedClass, setSelectedClass] = useState<Class | null>(null);
   const [attendanceForDate, setAttendanceForDate] = useState<AttendanceForDate | null>(null);
   const [newClassData, setNewClassData] = useState({ class_id: '' });
-  const [editClassData, setEditClassData] = useState({ id: '', class_id: '' });
+  const [editClassData, setEditClassData] = useState({ id: '', class_id: '', status: 'active' as 'active' | 'archived' });
   const [viewAttendanceDate, setViewAttendanceDate] = useState<Date>(new Date());
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [isViewingAttendance, setIsViewingAttendance] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingTrainees, setLoadingTrainees] = useState(false);
-  const [loadingAttendance, setLoadingAttendance] = useState(false);
   const [loadingViewAttendance, setLoadingViewAttendance] = useState(false);
+  const [isSilentUpdate, setIsSilentUpdate] = useState(false);
+  const [actionLoading, setActionLoading] = useState<{ [key: string]: { edit: boolean; viewTrainees: boolean; viewAttendance: boolean } }>({});
+  const [attendanceLoading, setAttendanceLoading] = useState<{ [traineeId: string]: { present: boolean; absent: boolean; apologies: boolean } }>({});
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [classToDelete, setClassToDelete] = useState<Class | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+
+  // Function to format date to YYYY-MM-DD in local timezone
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
 
   useEffect(() => {
     if (user && (user.role === 'admin' || user.role === 'super_admin')) {
@@ -107,6 +121,13 @@ export default function ClassManagement() {
       }
       const data = await response.json();
       setClasses(data);
+      // Initialize action loading states for each class
+      setActionLoading(
+        data.reduce((acc: any, cls: Class) => ({
+          ...acc,
+          [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false },
+        }), {})
+      );
     } catch (error: any) {
       console.error('Error fetching classes:', error);
       toast.error(error.message || 'Failed to fetch classes');
@@ -159,8 +180,16 @@ export default function ClassManagement() {
       const traineesData = await traineesResponse.json();
       console.log('Fetched trainees for class', classId, ':', traineesData.trainees.map((t: Trainee) => t.id));
 
+      // Initialize attendance loading states for each trainee
+      setAttendanceLoading(
+        traineesData.trainees.reduce((acc: any, trainee: Trainee) => ({
+          ...acc,
+          [trainee.id]: { present: false, absent: false, apologies: false },
+        }), {})
+      );
+
       // Fetch attendance
-      const attendanceResponse = await fetch(`${api}/classes/${classId}/attendance?date=${viewAttendanceDate.toISOString().split('T')[0]}`, {
+      const attendanceResponse = await fetch(`${api}/classes/${classId}/attendance?date=${formatDateLocal(viewAttendanceDate)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!attendanceResponse.ok) {
@@ -179,6 +208,11 @@ export default function ClassManagement() {
     } finally {
       setLoadingTrainees(false);
       setLoadingViewAttendance(false);
+      setIsSilentUpdate(false);
+      setActionLoading((prev) => ({
+        ...prev,
+        [classId]: { ...prev[classId], viewTrainees: false, viewAttendance: false },
+      }));
     }
   }, [viewAttendanceDate]);
 
@@ -235,7 +269,11 @@ export default function ClassManagement() {
       return;
     }
 
-    setIsEditing(true);
+    setIsUpdating(true);
+    setActionLoading((prev) => ({
+      ...prev,
+      [editClassData.id]: { ...prev[editClassData.id], edit: true },
+    }));
     try {
       const response = await fetch(`${api}/classes/${editClassData.id}`, {
         method: 'PUT',
@@ -243,7 +281,7 @@ export default function ClassManagement() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ class_id: editClassData.class_id.trim() }),
+        body: JSON.stringify({ class_id: editClassData.class_id.trim(), status: editClassData.status }),
       });
 
       if (!response.ok) {
@@ -252,31 +290,33 @@ export default function ClassManagement() {
       }
 
       toast.success('Class updated successfully');
-      setEditClassData({ id: '', class_id: '' });
+      setEditClassData({ id: '', class_id: '', status: 'active' });
       setIsEditing(false);
       fetchClasses();
     } catch (error: any) {
       console.error('Error updating class:', error);
       toast.error(error.message || 'Failed to update class');
     } finally {
-      setIsEditing(false);
+      setIsUpdating(false);
+      setActionLoading((prev) => ({
+        ...prev,
+        [editClassData.id]: { ...prev[editClassData.id], edit: false },
+      }));
     }
   };
 
-  const handleDeleteClass = async (classId: string) => {
+  const handleDeleteClass = async () => {
+    if (!classToDelete) return;
+
     const token = localStorage.getItem('access_token');
     if (!token) {
       toast.error("You're not authenticated.");
       return;
     }
 
-    if (!confirm('Are you sure you want to delete this class?')) {
-      return;
-    }
-
     setLoading(true);
     try {
-      const response = await fetch(`${api}/classes/${classId}`, {
+      const response = await fetch(`${api}/classes/${classToDelete.id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -290,7 +330,7 @@ export default function ClassManagement() {
 
       toast.success('Class deleted successfully');
       fetchClasses();
-      if (selectedClassId === classId) {
+      if (selectedClassId === classToDelete.id) {
         setSelectedClassId(null);
         setSelectedClass(null);
         setTrainees([]);
@@ -301,17 +341,32 @@ export default function ClassManagement() {
       toast.error(error.message || 'Failed to delete class');
     } finally {
       setLoading(false);
+      setIsDeleteModalOpen(false);
+      setClassToDelete(null);
     }
   };
 
   const handleViewTrainees = (classId: string) => {
+    setActionLoading((prev) => ({
+      ...prev,
+      [classId]: { ...prev[classId], viewTrainees: true },
+    }));
     setSelectedClassId(classId);
     setIsViewingAttendance(false);
   };
 
   const handleViewAttendance = (classId: string) => {
+    setActionLoading((prev) => ({
+      ...prev,
+      [classId]: { ...prev[classId], viewAttendance: true },
+    }));
     setSelectedClassId(classId);
     setIsViewingAttendance(true);
+  };
+
+  const handleOpenDeleteModal = (cls: Class) => {
+    setClassToDelete(cls);
+    setIsDeleteModalOpen(true);
   };
 
   const handleMarkTraineeAttendance = async (traineeId: string, status: 'present' | 'absent' | 'apologies') => {
@@ -326,11 +381,15 @@ export default function ClassManagement() {
     if (!traineeExists) {
       console.log('Trainee not found in trainees:', traineeId, 'Trainees:', trainees.map(t => t.id));
       toast.error('Trainee is not enrolled in this class');
+      setIsSilentUpdate(true);
       fetchClassData(selectedClassId);
       return;
     }
 
-    setLoadingAttendance(true);
+    setAttendanceLoading((prev) => ({
+      ...prev,
+      [traineeId]: { ...prev[traineeId], [status]: true },
+    }));
     try {
       const response = await fetch(`${api}/classes/${selectedClassId}/mark-attendance`, {
         method: 'POST',
@@ -339,7 +398,7 @@ export default function ClassManagement() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          date: viewAttendanceDate.toISOString().split('T')[0],
+          date: formatDateLocal(viewAttendanceDate),
           attendance: [{ trainee_id: traineeId, status }],
         }),
       });
@@ -348,13 +407,18 @@ export default function ClassManagement() {
         throw new Error(errorData.detail || 'Failed to mark attendance');
       }
       toast.success(`Attendance marked as ${status} for trainee`);
+      setIsSilentUpdate(true);
       fetchClassData(selectedClassId);
     } catch (error: any) {
       console.error('Error marking trainee attendance:', error);
       toast.error(error.message || 'Failed to mark attendance');
+      setIsSilentUpdate(true);
       fetchClassData(selectedClassId);
     } finally {
-      setLoadingAttendance(false);
+      setAttendanceLoading((prev) => ({
+        ...prev,
+        [traineeId]: { ...prev[traineeId], [status]: false },
+      }));
     }
   };
 
@@ -364,6 +428,13 @@ export default function ClassManagement() {
     setTrainees([]);
     setAttendanceForDate(null);
     setIsViewingAttendance(false);
+    // Reset actionLoading for all classes
+    setActionLoading(
+      classes.reduce((acc, cls) => ({
+        ...acc,
+        [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false },
+      }), {})
+    );
   };
 
   const getAttendanceStats = () => {
@@ -376,7 +447,7 @@ export default function ClassManagement() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <Card className="bg-cyan-50 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2 text-2xl font-semibold">
@@ -392,7 +463,7 @@ export default function ClassManagement() {
                 <Button
                   variant="outline"
                   onClick={handleBack}
-                  className="mb-4 flex items-center space-x-2"
+                  className="mb-4 flex items-center"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Back to Classes</span>
@@ -401,7 +472,7 @@ export default function ClassManagement() {
                   variant="outline"
                   onClick={() => selectedClassId && fetchClassData(selectedClassId)}
                   disabled={loadingTrainees || loadingViewAttendance}
-                  className="mb-4 flex items-center space-x-2"
+                  className="mb-4 flex items-center"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span>Refresh Data</span>
@@ -521,7 +592,7 @@ export default function ClassManagement() {
                             </PopoverContent>
                           </Popover>
                         </div>
-                        {loadingViewAttendance ? (
+                        {loadingViewAttendance && !isSilentUpdate ? (
                           <Skeleton count={4} height={60} />
                         ) : (
                           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -567,7 +638,7 @@ export default function ClassManagement() {
                       <CardTitle className="text-lg font-medium">Trainees in {selectedClass.class_id}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      {loadingTrainees ? (
+                      {loadingTrainees && !isSilentUpdate ? (
                         <Skeleton count={5} height={40} />
                       ) : trainees.length === 0 ? (
                         <p className="text-gray-600">No trainees in this class.</p>
@@ -620,21 +691,40 @@ export default function ClassManagement() {
                                           : 'outline'
                                       }
                                       onClick={() => handleMarkTraineeAttendance(trainee.id, 'present')}
-                                      disabled={loadingAttendance}
+                                      disabled={attendanceLoading[trainee.id]?.present}
                                     >
-                                      Present
+                                      {attendanceLoading[trainee.id]?.present ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        'Present'
+                                      )}
                                     </Button>
                                     <Button
                                       size="sm"
                                       variant={
                                         attendanceForDate?.attendance.find((a) => a.trainee.id === trainee.id)?.status === 'absent'
-                                          ? 'destructive'
+                                          ? 'secondary'
                                           : 'outline'
                                       }
+                                      className={
+                                        attendanceForDate?.attendance.find((a) => a.trainee.id === trainee.id)?.status === 'absent'
+                                          ? 'bg-red-600 text-white hover:bg-red-700'
+                                          : ''
+                                      }
                                       onClick={() => handleMarkTraineeAttendance(trainee.id, 'absent')}
-                                      disabled={loadingAttendance}
+                                      disabled={attendanceLoading[trainee.id]?.absent}
                                     >
-                                      Absent
+                                      {attendanceLoading[trainee.id]?.absent ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        'Absent'
+                                      )}
                                     </Button>
                                     <Button
                                       size="sm"
@@ -643,10 +733,22 @@ export default function ClassManagement() {
                                           ? 'secondary'
                                           : 'outline'
                                       }
+                                      className={
+                                        attendanceForDate?.attendance.find((a) => a.trainee.id === trainee.id)?.status === 'apologies'
+                                          ? 'bg-gray-300 text-gray-800 hover:bg-gray-400'
+                                          : ''
+                                      }
                                       onClick={() => handleMarkTraineeAttendance(trainee.id, 'apologies')}
-                                      disabled={loadingAttendance}
+                                      disabled={attendanceLoading[trainee.id]?.apologies}
                                     >
-                                      Apologies
+                                      {attendanceLoading[trainee.id]?.apologies ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        'Apologies'
+                                      )}
                                     </Button>
                                   </div>
                                 </TableCell>
@@ -724,17 +826,29 @@ export default function ClassManagement() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => {
-                                    setEditClassData({ id: cls.id, class_id: cls.class_id });
+                                    setEditClassData({ id: cls.id, class_id: cls.class_id, status: cls.status as 'active' | 'archived' });
                                     setIsEditing(true);
+                                    setActionLoading((prev) => ({
+                                      ...prev,
+                                      [cls.id]: { ...prev[cls.id], edit: true },
+                                    }));
                                   }}
+                                  disabled={actionLoading[cls.id]?.edit}
                                   className="border-gray-300"
                                 >
-                                  <Edit className="w-4 h-4" />
+                                  {actionLoading[cls.id]?.edit ? (
+                                    <>
+                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                      Loading...
+                                    </>
+                                  ) : (
+                                    <Edit className="w-4 h-4" />
+                                  )}
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => handleDeleteClass(cls.id)}
+                                  onClick={() => handleOpenDeleteModal(cls)}
                                   className="border-gray-300"
                                 >
                                   <Trash className="w-4 h-4" />
@@ -743,17 +857,33 @@ export default function ClassManagement() {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleViewTrainees(cls.id)}
+                                  disabled={actionLoading[cls.id]?.viewTrainees}
                                   className="border-gray-300"
                                 >
-                                  <Users className="w-4 h-4" />
+                                  {actionLoading[cls.id]?.viewTrainees ? (
+                                    <>
+                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                      Loading...
+                                    </>
+                                  ) : (
+                                    <Users className="w-4 h-4" />
+                                  )}
                                 </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   onClick={() => handleViewAttendance(cls.id)}
+                                  disabled={actionLoading[cls.id]?.viewAttendance}
                                   className="border-gray-300"
                                 >
-                                  <CalendarIcon className="w-4 h-4" />
+                                  {actionLoading[cls.id]?.viewAttendance ? (
+                                    <>
+                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                      Loading...
+                                    </>
+                                  ) : (
+                                    <CalendarIcon className="w-4 h-4" />
+                                  )}
                                 </Button>
                               </div>
                             </TableCell>
@@ -766,7 +896,16 @@ export default function ClassManagement() {
               </Card>
             </div>
           )}
-          <Dialog open={isEditing} onOpenChange={setIsEditing}>
+          <Dialog open={isEditing} onOpenChange={(open) => {
+            setIsEditing(open);
+            if (!open && editClassData.id) {
+              setEditClassData({ id: '', class_id: '', status: 'active' });
+              setActionLoading((prev) => ({
+                ...prev,
+                [editClassData.id]: { ...prev[editClassData.id], edit: false },
+              }));
+            }
+          }}>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Edit Class</DialogTitle>
@@ -780,17 +919,82 @@ export default function ClassManagement() {
                     onChange={(e) => setEditClassData({ ...editClassData, class_id: e.target.value })}
                     placeholder="e.g., SEPTEMBER-BDO2"
                     required
+                    className="border-gray-300 focus:border-cyan-500"
                   />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_class_status">Status *</Label>
+                  <Select
+                    value={editClassData.status}
+                    onValueChange={(value) => setEditClassData({ ...editClassData, status: value as 'active' | 'archived' })}
+                  >
+                    <SelectTrigger id="edit_class_status" className="border-gray-300 focus:border-cyan-500">
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
                 <DialogFooter>
-                  <Button type="button" variant="secondary" onClick={() => setIsEditing(false)}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setIsEditing(false);
+                      if (editClassData.id) {
+                        setActionLoading((prev) => ({
+                          ...prev,
+                          [editClassData.id]: { ...prev[editClassData.id], edit: false },
+                        }));
+                      }
+                      setEditClassData({ id: '', class_id: '', status: 'active' });
+                    }}
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isEditing} className="bg-cyan-600 hover:bg-cyan-700">
-                    {isEditing ? 'Updating...' : 'Update Class'}
+                  <Button
+                    type="submit"
+                    disabled={isUpdating}
+                    className="bg-cyan-600 hover:bg-cyan-700"
+                  >
+                    {isUpdating ? 'Updating...' : 'Update Class'}
                   </Button>
                 </DialogFooter>
               </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Confirm Deletion</DialogTitle>
+              </DialogHeader>
+              <div className="py-4">
+                <p className="text-sm text-gray-600">
+                  Are you sure you want to delete the class <strong>{classToDelete?.class_id}</strong>? This action cannot be undone.
+                </p>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setIsDeleteModalOpen(false);
+                    setClassToDelete(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  className="bg-cyan-600 hover:bg-cyan-700"
+                  onClick={handleDeleteClass}
+                  disabled={loading}
+                >
+                  {loading ? 'Deleting...' : 'Delete'}
+                </Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </CardContent>

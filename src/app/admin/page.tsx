@@ -91,7 +91,7 @@ export default function AdminDashboard() {
           }
 
           const data = await response.json();
-          console.log(`Fetched modules for ${type.value}:`, data);
+          // console.log(`Fetched modules for ${type.value}:`, data);
           counts[type.value] = Array.isArray(data) ? data.length : 0;
         }
         setModuleCounts(counts);
