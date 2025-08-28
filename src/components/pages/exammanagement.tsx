@@ -16,7 +16,7 @@ import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx'
 
 interface Question {
   id: string;
@@ -52,7 +52,7 @@ interface Exam {
   passing_marks: number;
   assign_to: string[];
   total_questions: number;
-  status: 'active' | 'draft' | 'archived';
+  status: 'active' | 'draft' | 'archived'; // Added status field
 }
 
 interface SubmissionAnswer {
@@ -77,7 +77,6 @@ interface Submission {
   answers: SubmissionAnswer[];
   trainee_name: string;
   exam_title: string;
-  class_id?: string; // Added for WebSocket filtering
 }
 
 interface GradingStats {
@@ -103,17 +102,6 @@ interface Tab {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }
-
-// Utility to debounce a function
-const debounce = <F extends (...args: any[]) => any>(func: F, wait: number) => {
-  let timeout: NodeJS.Timeout;
-  return (...args: Parameters<F>): Promise<ReturnType<F>> => {
-    clearTimeout(timeout);
-    return new Promise((resolve) => {
-      timeout = setTimeout(() => resolve(func(...args)), wait);
-    });
-  };
-};
 
 export default function ExamManagement() {
   const { user } = useAuth();
@@ -144,7 +132,6 @@ export default function ExamManagement() {
   const [activeExamSubTab, setActiveExamSubTab] = useState<'create' | 'manage' | 'submissions' | 'grading'>('create');
   const [loading, setLoading] = useState(false);
   const [selectedClass, setSelectedClass] = useState<string | null>(null);
-  const [selectedExamIdForSubmissions, setSelectedExamIdForSubmissions] = useState<string | null>(null);
   const [selectedGradeClass, setSelectedGradeClass] = useState<string | null>(null);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [gradingSubmission, setGradingSubmission] = useState<Submission | null>(null);
@@ -153,7 +140,7 @@ export default function ExamManagement() {
   const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false);
   const [loadingGradeTab, setLoadingGradeTab] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all")
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -168,10 +155,6 @@ export default function ExamManagement() {
     { id: 'submissions', label: 'Submissions', icon: Users },
     { id: 'grading', label: 'Grading', icon: CheckCircle },
   ];
-
-  // Debounced functions
-  // const debouncedHandleFetchSubmissions = debounce(handleFetchSubmissions, 300);
-  // const debouncedFetchExamsForClass = debounce(fetchExamsForClass, 300);
 
   useEffect(() => {
     if (user && !isClassesFetched.current) {
@@ -193,12 +176,6 @@ export default function ExamManagement() {
   }, [activeExamSubTab, selectedGradeClass, selectedExamId]);
 
   useEffect(() => {
-    if (activeExamSubTab === 'submissions' && selectedClass) {
-      fetchExamsForClass();
-    }
-  }, [selectedClass, activeExamSubTab]);
-
-  useEffect(() => {
     if (user && classes.length > 0) {
       setupWebSocket();
     }
@@ -208,11 +185,19 @@ export default function ExamManagement() {
         console.log('WebSocket disconnected');
       }
     };
-  }, [user, classes, selectedClass]);
+  }, [user, classes]);
 
-  const filteredExams = exams.filter((exam) => 
-    statusFilter === "all" ? true : exam.status === statusFilter
+  useEffect(() => {
+    fetchExamsForClass();
+  }, [selectedGradeClass]);
+
+  const filteredExams = exams.filter((exams) => 
+    statusFilter === "all" ? true : exams.status === statusFilter
   );
+
+  useEffect(() => {
+
+  }, [])
 
   const setupWebSocket = async () => {
     if (!user || !classes.length) return;
@@ -226,10 +211,6 @@ export default function ExamManagement() {
     const wsUrl = user.is_admin
       ? `${baseWsUrl}/ws/admin?token=${token}`
       : `${baseWsUrl}/ws/class/${selectedClass || classes[0].id}?token=${token}`;
-
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      return;
-    }
 
     wsRef.current = new WebSocket(wsUrl);
 
@@ -250,16 +231,14 @@ export default function ExamManagement() {
         toast.success(`New submission for exam: ${data.submission.exam_title}`);
         setSubmissions((prev) => {
           if (prev.some((s) => s.id === data.submission.id)) return prev;
-          const newSubmission = data.submission;
-          if (selectedClass && newSubmission.class_id !== selectedClass) return prev;
-          if (selectedExamIdForSubmissions && newSubmission.exam_id !== selectedExamIdForSubmissions) return prev;
-          return [...prev, newSubmission];
+          return [...prev, data.submission];
         });
       }
     };
 
     wsRef.current.onerror = (error) => {
       console.error('WebSocket error:', error);
+      // toast.error('WebSocket connection failed');
     };
 
     wsRef.current.onclose = (event) => {
@@ -267,12 +246,12 @@ export default function ExamManagement() {
       if (event.code === 4001 || event.code === 4003) {
         toast.error(`Connection failed: ${event.reason}`);
       }
-      if (wsRetryCount.current < maxRetries) {
-        wsRetryCount.current += 1;
-        setTimeout(setupWebSocket, 3000);
-      } else {
-        toast.error('Max WebSocket retries reached');
-      }
+      // if (wsRetryCount.current < maxRetries) {
+      //   wsRetryCount.current += 1;
+      //   setTimeout(setupWebSocket, 3000);
+      // } else {
+      //   toast.error('Max WebSocket retries reached');
+      // }
     };
   };
 
@@ -308,6 +287,10 @@ export default function ExamManagement() {
         }))
         .filter((cls: Class) => cls.id && cls.status === 'active');
       setClasses(validClasses);
+      // if (validClasses.length > 0 && !selectedClass) {
+      //   setSelectedClass(validClasses[0].id);
+      //   setSelectedGradeClass(validClasses[0].id);
+      // }
       if (validClasses.length === 0) {
         toast.success('No valid classes found after filtering');
       }
@@ -335,7 +318,6 @@ export default function ExamManagement() {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
-          "Cache-Control": "no-cache",
         },
       });
 
@@ -355,7 +337,7 @@ export default function ExamManagement() {
     }
   };
 
-  const handleFetchSubmissions = async (classId: string, examId?: string) => {
+  const handleFetchSubmissions = async (classId: string) => {
     const token = localStorage.getItem('access_token');
     if (!token) {
       toast.error('No authentication token found');
@@ -365,13 +347,10 @@ export default function ExamManagement() {
     setLoadingSubmissionTab(true);
     try {
       setLoading(true);
-      const startTime = performance.now();
-      const query = examId ? `?class_id=${classId}&exam_id=${examId}` : `?class_id=${classId}`;
-      const response = await fetch(`${api}/submissions/${query}`, {
+      const response = await fetch(`${api}/submissions/?class_id=${classId}`, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
-          "Cache-Control": "no-cache",
         },
       });
 
@@ -381,14 +360,11 @@ export default function ExamManagement() {
       }
 
       const data = await response.json();
-      console.log('Fetched submissions:', data, 'Query:', query, `Took ${performance.now() - startTime}ms`);
-      setSubmissions([]);
-      const filteredData = examId ? data.filter((s: Submission) => s.exam_id === examId) : data;
-      setSubmissions(filteredData);
+      console.log("Fetched submission data:", data);
+      setSubmissions(data);
     } catch (error) {
       console.error('Error fetching submissions:', error);
       toast.error('Failed to fetch submissions');
-      setSubmissions([]);
     } finally {
       setLoading(false);
       setLoadingSubmissionTab(false);
@@ -527,7 +503,7 @@ export default function ExamManagement() {
           duration: parseInt(examForm.duration),
           date: examForm.date,
           passing_marks: parseInt(examForm.passingMarks),
-          assign_to: examForm.assignTo,
+          assign_to: examForm.assignTo, // Saved but not assigned to classes yet
           questions: examForm.questions.map((q) => ({
             id: q.id,
             question: q.question,
@@ -617,6 +593,7 @@ export default function ExamManagement() {
   };
 
   const handleChangeStatus = async (examId: string, newStatus: "draft" | "active" | "archived") => {
+
     setLoading(true);
     try {
       const response = await fetch(`${api}/exams/${examId}`, {
@@ -645,12 +622,58 @@ export default function ExamManagement() {
       toast.error(error.message.includes("Cannot update question")
         ? "Cannot modify questions with submissions for an active exam"
         : error.message.includes("Invalid UUID")
-        ? `Invalid UUID in request: ${examId}`
+        ? `Invalid UUID in request: ${error.message}`
         : error.message || "Failed to update exam status");
     } finally {
       setLoading(false);
     }
   };
+
+  // const handleSubmitExam = async () => {
+  //   if (!submissionForm.exam_id || !submissionForm.answers.length) {
+  //     toast.error('Please select an exam and provide answers');
+  //     return;
+  //   }
+
+  //   setLoading(true);
+  //   const token = localStorage.getItem('access_token');
+  //   if (!token) {
+  //     toast.error('No authentication token found');
+  //     setLoading(false);
+  //     return;
+  //   }
+
+  //   try {
+  //     const response = await fetch(`${api}/submissions/`, {
+  //       method: 'POST',
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         "Authorization": `Bearer ${token}`,
+  //       },
+  //       body: JSON.stringify({
+  //         exam_id: submissionForm.exam_id,
+  //         submitted_at: new Date().toISOString(),
+  //         answers: submissionForm.answers,
+  //       }),
+  //     });
+
+  //     if (!response.ok) {
+  //       const errorData = await response.json();
+  //       throw new Error(errorData.detail || 'Failed to submit exam');
+  //     }
+
+  //     toast.success('Exam submitted successfully');
+  //     setSubmissionForm({ exam_id: '', answers: [] });
+  //     if (activeExamSubTab === 'submissions' && selectedClass) {
+  //       handleFetchSubmissions(selectedClass);
+  //     }
+  //   } catch (error) {
+  //     console.error('Error submitting exam:', error);
+  //     toast.error('Failed to submit exam');
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
 
   const handleGradeSubmission = async (submission: Submission) => {
     const token = localStorage.getItem('access_token');
@@ -681,10 +704,14 @@ export default function ExamManagement() {
         throw new Error(errorData.detail || 'Failed to grade submission');
       }
 
+      if (loadingSubmissionTab) {
+        setGradingSubmission(null);
+      }
+
       toast.success('Submission graded successfully');
       setGradingSubmission(null);
       if (activeExamSubTab === 'submissions' && selectedClass) {
-        handleFetchSubmissions(selectedClass, selectedExamIdForSubmissions || undefined);
+        handleFetchSubmissions(selectedClass);
       }
     } catch (error) {
       console.error('Error grading submission:', error);
@@ -694,104 +721,85 @@ export default function ExamManagement() {
     }
   };
 
-  const handleFetchGradeStats = async (examId: string) => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      toast.error('No authentication token found');
-      return;
+const handleFetchGradeStats = async (examId: string) => {
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    toast.error('No authentication token found');
+    return;
+  }
+
+  setLoadingGradeTab(true);
+  try {
+    const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+    });
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.detail || "Failed to fetch grading stats");
     }
+    const data = await response.json();
 
-    setLoadingGradeTab(true);
-    try {
-      const response = await fetch(`${api}/exams/${examId}/results-grouped?class_id=${selectedGradeClass}`, {
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
-        },
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || "Failed to fetch grading stats");
-      }
-      const data = await response.json();
+    const totalSubmissions = data.passed.length + data.failed.length + data.ungraded.length;
+    // Use percentage for grade distribution and average
+    const allPercentages = [...data.passed, ...data.failed]
+      .filter((s: Submission) => s.percentage !== null)
+      .map((s: Submission) => s.percentage);
+    const totalExamMarks = data.totalExamMarks || 100;
+    const averageScore = allPercentages.length
+      ? Number((allPercentages.reduce((a: number, b: number) => a + b, 0) / allPercentages.length).toFixed(2))
+      : 0;
 
-      const totalSubmissions = data.passed.length + data.failed.length + data.ungraded.length;
-      const allPercentages = [...data.passed, ...data.failed]
-        .filter((s: Submission) => s.percentage !== null)
-        .map((s: Submission) => s.percentage);
-      const totalExamMarks = data.totalExamMarks || 100;
-      const averageScore = allPercentages.length
-        ? Number((allPercentages.reduce((a: number, b: number) => a + b, 0) / allPercentages.length).toFixed(2))
-        : 0;
+    const selectedExam = exams.find((exam) => exam.id === examId);
+    const passingMarks = selectedExam ? selectedExam.passing_marks : 70;
 
-      const selectedExam = exams.find((exam) => exam.id === examId);
-      const passingMarks = selectedExam ? selectedExam.passing_marks : 70;
+    const traineeResults: TraineeResult[] = [...data.passed, ...data.failed, ...data.ungraded].map((submission: Submission) => ({
+      trainee_name: submission.trainee_name,
+      score: submission.score,
+      percentage: submission.percentage,
+      passed: submission.passed !== null ? submission.passed : false,
+    }));
 
-      const traineeResults: TraineeResult[] = [...data.passed, ...data.failed, ...data.ungraded].map((submission: Submission) => ({
-        trainee_name: submission.trainee_name,
-        score: submission.score,
-        percentage: submission.percentage,
-        passed: submission.passed !== null ? submission.passed : false,
-      }));
+    const gradeDist = calculateGradeDistribution(allPercentages);
 
-      const gradeDist = calculateGradeDistribution(allPercentages);
-
-      setGradingStats({
-        totalSubmissions,
-        passedTrainees: data.passed.length,
-        failedTrainees: data.failed.length,
-        needsMarking: data.ungraded.length,
-        averageScore,
-        totalExamMarks,
-        gradeDistribution: gradeDist,
-        traineeResults,
-      });
-    } catch (error) {
-      console.error('Error fetching grading stats:', error);
-      toast.error('Failed to fetch grading stats');
-    } finally {
-      setLoadingGradeTab(false);
-    }
-  };
+    setGradingStats({
+      totalSubmissions,
+      passedTrainees: data.passed.length,
+      failedTrainees: data.failed.length,
+      needsMarking: data.ungraded.length,
+      averageScore,
+      totalExamMarks,
+      gradeDistribution: gradeDist,
+      traineeResults,
+    });
+  } catch (error) {
+    console.error('Error fetching grading stats:', error);
+    toast.error('Failed to fetch grading stats');
+  } finally {
+    setLoadingGradeTab(false);
+  }
+};
 
   const fetchExamsForClass = async () => {
-    if (!selectedClass && !selectedGradeClass) return;
+    if (!selectedGradeClass) return;
     const token = localStorage.getItem('access_token');
-    if (!token) {
-      toast.error('No authentication token found');
-      return;
-    }
-
-    setLoadingSubmissionTab(true);
     setLoadingGradeTab(true);
     try {
-      const classId = selectedClass || selectedGradeClass;
-      const startTime = performance.now();
-      const response = await fetch(`${api}/exams/${classId}/exams`, {
+      const response = await fetch(`${api}/exams/${selectedGradeClass}/exams`, {
         headers: {
-          "Authorization": `Bearer ${token}`,
-          "Cache-Control": "no-cache",
+          Authorization: `Bearer ${token}`,
         },
       });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || 'Failed to fetch exams');
-      }
+      if (!response.ok) throw new Error('Failed to fetch exams');
       const data = await response.json();
-      console.log('Fetched exams for class:', data, `Took ${performance.now() - startTime}ms`);
       setExams(data);
-      setSelectedExamIdForSubmissions(null);
       setSelectedExamId(null);
       setGradingStats(null);
-      if (activeExamSubTab === 'submissions' && selectedClass) {
-        handleFetchSubmissions(selectedClass);
-      }
     } catch (error) {
       console.error('Error fetching exams for class:', error);
-      toast.error('Failed to fetch exams');
-      setExams([]);
     } finally {
-      setLoadingSubmissionTab(false);
       setLoadingGradeTab(false);
     }
   };
@@ -815,7 +823,7 @@ export default function ExamManagement() {
       };
     });
 
-    return distribution;
+    return distribution
   };
 
   const handleDownloadXLSX = () => {
@@ -836,11 +844,12 @@ export default function ExamManagement() {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Grading Report');
     
+    // Set column widths
     worksheet['!cols'] = [
-      { wch: 20 },
-      { wch: 10 },
-      { wch: 12 },
-      { wch: 10 },
+      { wch: 20 }, // Trainee Name
+      { wch: 10 }, // Score
+      { wch: 12 }, // Percentage
+      { wch: 10 }, // Status
     ];
 
     XLSX.writeFile(workbook, `Grading_Report_${selectedExam?.title || 'Exam'}_${new Date().toISOString().split('T')[0]}.xlsx`);
@@ -1045,26 +1054,26 @@ export default function ExamManagement() {
             <CardHeader>
               <CardTitle>Active Exams</CardTitle>
               <CardDescription>Monitor and manage assigned exams</CardDescription>
-              <div className='flex space-y-1'>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) => setStatusFilter(value as "all" | "active" | "draft" | "archived")}
-                >
-                  <SelectTrigger className='w-[130px]'>
-                    <SelectValue placeholder="Filter by status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Statuses</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="draft">Drafts</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+                <div className='flex space-y-1'>
+                  <Select
+                    value={statusFilter}
+                    onValueChange={(value) => setStatusFilter(value as "all" | "active" | "draft" | "archived")}
+                  >
+                    <SelectTrigger className='w-[130px]'>
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value='all'>All Statuses</SelectItem>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="draft">Drafts</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {filteredExams.length === 0 ? (
+                {exams.length === 0 ? (
                   <p className="text-gray-600">No exams available. Create an exam to see it here.</p>
                 ) : (
                   filteredExams.map((exam) => (
@@ -1072,7 +1081,7 @@ export default function ExamManagement() {
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h4 className="font-semibold">
-                            {exam.title} {<Badge variant={exam.status==='active' ? 'default' : 'outline'}>{exam.status}</Badge>}
+                            {exam.title} {<Badge variant={exam.status==='active' ? 'default' : 'outline'}>{exam.status }</Badge>}
                           </h4>
                           <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm text-gray-600">
                             <span>Duration: {exam.duration} min</span>
@@ -1135,74 +1144,27 @@ export default function ExamManagement() {
             <CardContent>
               {user?.is_admin ? (
                 <div className="space-y-4">
-                  <div className="space-y-2">
+                  <div className="space-y-1">
                     <Label>Filter by Class</Label>
                     <div className="flex flex-wrap gap-2">
-                      {classes.length === 0 ? (
-                        <p className="text-gray-600">No classes available.</p>
-                      ) : (
-                        classes.map((classItem) => (
-                          <Button
-                            key={classItem.id}
-                            variant={selectedClass === classItem.id ? 'default' : 'outline'}
-                            size="sm"
-                            onClick={() => {
-                              setSelectedClass(classItem.id);
-                              setSelectedExamIdForSubmissions(null);
-                              fetchExamsForClass();
-                            }}
-                            disabled={loading}
-                          >
-                            {classItem.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </Button>
-                        ))
-                      )}
+                      {classes.map((classItem) => (
+                        <Button
+                          key={classItem.id}
+                          variant={selectedClass === classItem.id ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => {
+                            setSelectedClass(classItem.id);
+                            handleFetchSubmissions(classItem.id);
+                          }}
+                          disabled={loading}
+                        >
+                          {classItem.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
+                        </Button>
+                      ))}
                     </div>
                   </div>
-                  {selectedClass && (
-                    <div className="space-y-2">
-                      <Label>Filter by Exam</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {exams.length === 0 ? (
-                          <p className="text-gray-600">No exams available for this class.</p>
-                        ) : (
-                          <>
-                            {/* <Button
-                              variant={selectedExamIdForSubmissions === null ? 'default' : 'outline'}
-                              size="sm"
-                              onClick={() => {
-                                setSelectedExamIdForSubmissions(null);
-                                handleFetchSubmissions(selectedClass);
-                              }}
-                              disabled={loading}
-                            >
-                              All Exams
-                            </Button> */}
-                            {exams.map((exam) => (
-                              <Button
-                                key={exam.id}
-                                variant={selectedExamIdForSubmissions === exam.id ? 'default' : 'outline'}
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedExamIdForSubmissions(exam.id);
-                                  handleFetchSubmissions(selectedClass, exam.id);
-                                }}
-                                disabled={loading}
-                              >
-                                {exam.title}
-                              </Button>
-                            ))}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  {selectedClass === null ? (
-                    <p className="text-gray-600">Select a class to view submissions.</p>
-                  ) : submissions.length === 0 ? (
-                    <p className="text-gray-600">
-                      No submissions available for {selectedExamIdForSubmissions ? 'this exam.' : 'this class.'}
-                    </p>
+                  {submissions.length === 0 ? (
+                    <p className="text-gray-600">No submissions available for this class.</p>
                   ) : (
                     submissions.map((submission) => (
                       <div key={submission.id} className="border rounded-lg p-4">
@@ -1269,10 +1231,7 @@ export default function ExamManagement() {
                       classes.map((cls) => (
                         <button
                           key={cls.id}
-                          onClick={() => {
-                            setSelectedGradeClass(cls.id);
-                            fetchExamsForClass();
-                          }}
+                          onClick={() => setSelectedGradeClass(cls.id)}
                           className={`px-4 py-2 rounded-lg text-sm font-medium border ${
                             selectedGradeClass === cls.id
                               ? 'bg-blue-600 text-white'
@@ -1593,14 +1552,6 @@ function SubmissionTabLoadingSkeleton() {
           <div className="flex flex-wrap gap-2">
             {[...Array(3)].map((_, idx) => (
               <Skeleton key={idx} width={100} height={36} borderRadius={8} />
-            ))}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label>Filter by Exam</Label>
-          <div className="flex flex-wrap gap-2">
-            {[...Array(5)].map((_, idx) => (
-              <Skeleton key={idx} width={120} height={36} borderRadius={8} />
             ))}
           </div>
         </div>
