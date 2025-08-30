@@ -97,6 +97,14 @@ interface TraineeResult {
   passed: boolean;
 }
 
+interface TraineeAverage {
+  name: string;
+  email: string;
+  phone: string;
+  graded_exams_count: number;
+  average_score: number;
+}
+
 interface Tab {
   id: 'create' | 'manage' | 'submissions' | 'grading';
   label: string;
@@ -140,7 +148,9 @@ export default function ExamManagement() {
   const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false);
   const [loadingGradeTab, setLoadingGradeTab] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all")
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all");
+  const [traineeAverages, setTraineeAverages] = useState<TraineeAverage[]>([]);
+  const [showTraineeAverages, setShowTraineeAverages] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -190,6 +200,13 @@ export default function ExamManagement() {
       fetchExamsForClass();
     }
   }, [activeExamSubTab, selectedGradeClass]);
+
+   useEffect(() => {
+    if (selectedGradeClass) {
+      setTraineeAverages([]);
+      setShowTraineeAverages(false);
+    }
+  }, [selectedGradeClass]);
 
   useEffect(() => {
     if (user && classes.length > 0) {
@@ -368,6 +385,38 @@ export default function ExamManagement() {
     } finally {
       setLoading(false);
       setLoadingSubmissionTab(false);
+    }
+  };
+
+  const handleFetchTraineeAverages = async (classId: string) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      toast.error('No authentication token found');
+      return;
+    }
+
+    try {
+      setLoadingGradeTab(true);
+      const response = await fetch(`${api}/submissions/${classId}/trainee_averages`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to fetch trainee averages');
+      }
+
+      const data = await response.json();
+      setTraineeAverages(data);
+      setShowTraineeAverages(true);
+    } catch (error) {
+      console.error('Error fetching trainee averages:', error);
+      toast.error('Failed to fetch trainee averages');
+    } finally {
+      setLoadingGradeTab(false);
     }
   };
 
@@ -730,6 +779,7 @@ export default function ExamManagement() {
         gradeDistribution: gradeDist,
         traineeResults,
       });
+      setShowTraineeAverages(false);
     } catch (error) {
       console.error('Error fetching grading stats:', error);
       toast.error('Failed to fetch grading stats');
@@ -767,6 +817,7 @@ export default function ExamManagement() {
       setSelectedExamId(null);
       setSubmissions([]);
       setGradingStats(null);
+      setShowTraineeAverages(false);
     } catch (error) {
       console.error('Error fetching exams for class:', error);
       toast.error('Failed to fetch exams for class');
@@ -1242,17 +1293,12 @@ export default function ExamManagement() {
                       classes.map((cls) => (
                         <button
                           key={cls.id}
-                          onClick={() => {
-                            setSelectedGradeClass(cls.id);
-                            setSelectedExamId(null);
-                            setGradingStats(null);
-                          }}
+                          onClick={() => setSelectedGradeClass(cls.id)}
                           className={`px-4 py-2 rounded-lg text-sm font-medium border ${
                             selectedGradeClass === cls.id
                               ? 'bg-blue-600 text-white'
                               : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
                           }`}
-                          disabled={loading}
                         >
                           {cls.class_id.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
                         </button>
@@ -1270,16 +1316,12 @@ export default function ExamManagement() {
                         exams.map((exam) => (
                           <button
                             key={exam.id}
-                            onClick={() => {
-                              setSelectedExamId(exam.id);
-                              handleFetchGradeStats(exam.id);
-                            }}
+                            onClick={() => setSelectedExamId(exam.id)}
                             className={`px-4 py-2 rounded-lg text-sm font-medium border ${
                               selectedExamId === exam.id
                                 ? 'bg-purple-600 text-white'
                                 : 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-white dark:border-gray-600'
                             }`}
-                            disabled={loading}
                           >
                             {exam.title}
                           </button>
@@ -1288,10 +1330,55 @@ export default function ExamManagement() {
                     </div>
                   </div>
                 )}
+                {selectedGradeClass && (
+                  <div className="flex items-center space-x-4 mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => handleFetchTraineeAverages(selectedGradeClass)}
+                      disabled={loading}
+                    >
+                      View Trainee Averages
+                    </Button>
+                  </div>
+                )}
                 {selectedGradeClass === null ? (
                   <p className="text-gray-600">Select a class to view exams.</p>
+                ) : showTraineeAverages ? (
+                  <div className="space-y-8">
+                    <div>
+                      <h4 className="font-medium mb-3">Trainee Averages</h4>
+                      {traineeAverages.length === 0 ? (
+                        <p className="text-gray-600">No graded exams available for trainees in this class.</p>
+                      ) : (
+                        <div className="border rounded-lg overflow-x-auto">
+                          <table className="w-full text-sm">
+                            <thead>
+                              <tr className="bg-gray-100 dark:bg-gray-800">
+                                <th className="p-3 text-left">Name</th>
+                                <th className="p-3 text-left">Email</th>
+                                <th className="p-3 text-left">Phone</th>
+                                <th className="p-3 text-left">Graded Exams</th>
+                                <th className="p-3 text-left">Average Score</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {traineeAverages.map((trainee, index) => (
+                                <tr key={index} className="border-t">
+                                  <td className="p-3">{trainee.name}</td>
+                                  <td className="p-3">{trainee.email}</td>
+                                  <td className="p-3">{trainee.phone}</td>
+                                  <td className="p-3">{trainee.graded_exams_count}</td>
+                                  <td className="p-3">{trainee.average_score}%</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 ) : selectedExamId === null ? (
-                  <p className="text-gray-600">Select an exam to view grading stats.</p>
+                  <p className="text-gray-600">Select an exam to view grading stats or view trainee averages.</p>
                 ) : gradingStats ? (
                   <div className="space-y-8">
                     <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
@@ -1379,9 +1466,24 @@ export default function ExamManagement() {
                                   <td className="p-3">{result.score ?? 'Pending'}</td>
                                   <td className="p-3">{result.percentage !== null ? `${result.percentage}%` : 'Pending'}</td>
                                   <td className="p-3">
-                                    <Badge variant={result.passed ? 'default' : 'destructive'}>
-                                      {result.passed ? 'Passed' : 'Failed'}
-                                    </Badge>
+                                    {(() => {
+                                    const isPending = result.percentage == null; // null or undefined → Pending
+                                    const isPassed = result.passed === true;     // only strict true counts as Passed
+
+                                    const variant = isPending
+                                      ? "neutral"
+                                      : isPassed
+                                        ? "default"
+                                        : "destructive";
+
+                                    const label = isPending
+                                      ? "Pending"
+                                      : isPassed
+                                        ? "Passed"
+                                        : "Failed";
+
+                                    return <Badge variant={variant}>{label}</Badge>;
+                                  })()}
                                   </td>
                                 </tr>
                               ))}
@@ -1392,13 +1494,14 @@ export default function ExamManagement() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-gray-600">Select a class and exam to view grading stats.</p>
+                  <p className="text-gray-600">Select an exam to view grading stats or view trainee averages.</p>
                 )}
               </div>
             </CardContent>
           </Card>
         )
       )}
+
 
       {gradingSubmission && (
         <Dialog open={!!gradingSubmission} onOpenChange={() => setGradingSubmission(null)}>
