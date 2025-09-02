@@ -1467,8 +1467,8 @@ export default function ExamManagement() {
                                   <td className="p-3">{result.percentage !== null ? `${result.percentage}%` : 'Pending'}</td>
                                   <td className="p-3">
                                     {(() => {
-                                    const isPending = result.percentage == null; // null or undefined → Pending
-                                    const isPassed = result.passed === true;     // only strict true counts as Passed
+                                    const isPending = result.percentage == null;
+                                    const isPassed = result.passed === true;
 
                                     const variant = isPending
                                       ? "neutral"
@@ -1505,7 +1505,7 @@ export default function ExamManagement() {
 
       {gradingSubmission && (
         <Dialog open={!!gradingSubmission} onOpenChange={() => setGradingSubmission(null)}>
-          <DialogContent>
+          <DialogContent  className="max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Grade submission for: {gradingSubmission.trainee_name}</DialogTitle>
             </DialogHeader>
