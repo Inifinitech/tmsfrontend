@@ -428,6 +428,7 @@ export default function ClassManagement() {
 
     const data = attendanceForDate.attendance.map((record) => ({
       "Trainee Name": record.trainee.full_name,
+      "Phone": record.trainee.phone,
       "Email": record.trainee.email,
       "Attendance Status": record.status.charAt(0).toUpperCase() + record.status.slice(1),
     }));
@@ -549,6 +550,7 @@ export default function ClassManagement() {
                           <TableHeader>
                             <TableRow>
                               <TableHead>Name</TableHead>
+                              <TableHead>Phone</TableHead>
                               <TableHead>Email</TableHead>
                               <TableHead>Status</TableHead>
                             </TableRow>
@@ -557,6 +559,7 @@ export default function ClassManagement() {
                             {attendanceForDate.attendance.map((record) => (
                               <TableRow key={record.trainee.id}>
                                 <TableCell>{record.trainee.full_name}</TableCell>
+                                <TableCell>{record.trainee.phone}</TableCell>
                                 <TableCell>
                                   <a href={`mailto:${record.trainee.email}`} className="text-cyan-600 hover:underline">
                                     {record.trainee.email}
