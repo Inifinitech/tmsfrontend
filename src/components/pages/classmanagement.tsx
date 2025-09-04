@@ -11,13 +11,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw } from 'lucide-react';
+import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw, Download, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { useAuth } from '@/app/context/auth';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import * as XLSX from 'xlsx';
 
 interface Class {
   id: string;
@@ -422,6 +423,21 @@ export default function ClassManagement() {
     }
   };
 
+  const handleDownloadXLSX = () => {
+    if (!attendanceForDate || !selectedClass) return;
+
+    const data = attendanceForDate.attendance.map((record) => ({
+      "Trainee Name": record.trainee.full_name,
+      "Email": record.trainee.email,
+      "Attendance Status": record.status.charAt(0).toUpperCase() + record.status.slice(1),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Attendance');
+    XLSX.writeFile(workbook, `${selectedClass.class_id}_Attendance_${formatDateLocal(viewAttendanceDate)}.xlsx`)
+  }
+
   const handleBack = () => {
     setSelectedClassId(null);
     setSelectedClass(null);
@@ -510,13 +526,24 @@ export default function ClassManagement() {
                           </PopoverContent>
                         </Popover>
                       </div>
+                      <div className='flex space-x-4'>
                       <Button
                         onClick={() => fetchClassData(selectedClassId!)}
                         disabled={loadingViewAttendance}
-                        className="w-full bg-cyan-600 hover:bg-cyan-700"
+                        className="w-[200px] bg-cyan-600 hover:bg-cyan-700"
                       >
+                        <Eye />
                         {loadingViewAttendance ? 'Loading...' : 'View Attendance'}
                       </Button>
+                      <Button
+                          onClick={handleDownloadXLSX}
+                          disabled={loadingViewAttendance || !attendanceForDate}
+                          className="w-[200px] bg-cyan-600 hover:bg-cyan-700"
+                        >
+                        <Download />
+                        Download XLSX
+                      </Button>
+                      </div>
                       {attendanceForDate && (
                         <Table>
                           <TableHeader>
