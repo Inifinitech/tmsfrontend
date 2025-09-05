@@ -877,6 +877,35 @@ export default function ExamManagement() {
     XLSX.writeFile(workbook, `Grading_Report_${selectedExam?.title || 'Exam'}_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
+  const handleDownloadTraineeAverageXLSX = () => {
+    if (!traineeAverages || traineeAverages.length === 0 || !selectedGradeClass){
+     toast.error('No trainee average data available to download')
+    }
+    
+    const selectedClass = classes.find((cls) => cls.id === selectedGradeClass);
+    const worksheetData = traineeAverages.map((trainee) => ({
+      'Name': trainee.name,
+      'Phone': trainee.phone,
+      'Email': trainee.email,
+      'Graded Exams': trainee.graded_exams_count,
+      'Average Score (%)': trainee.average_score
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(worksheetData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Average Grading Report')
+
+    worksheet['!cols'] = [
+      { wch: 20},
+      { wch: 25},
+      { wch: 15},
+      { wch: 15},
+      { wch: 15}
+    ];
+
+    XLSX.writeFile(workbook, `Average_Grades_for_${selectedClass?.class_id || 'Class'}_${new Date().toISOString().split('T')[0]}.xlsx`)
+  }
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -1346,7 +1375,17 @@ export default function ExamManagement() {
                 ) : showTraineeAverages ? (
                   <div className="space-y-8">
                     <div>
-                      <h4 className="font-medium mb-3">Trainee Averages</h4>
+                      <div className='flex items-center gap-4 mb-3'>
+                      <h4 className="font-medium">Trainee Averages</h4>
+                      <button
+                          onClick={handleDownloadTraineeAverageXLSX}
+                          disabled={!traineeAverages.length}
+                          className='flex items-center text-white bg-indigo-500 hover:bg-indigo-700 px-2 py-1 rounded-lg'
+                        > 
+                          <Download className="w-4 h-4 mr-2" />
+                          Download Report
+                        </button>
+                      </div>
                       {traineeAverages.length === 0 ? (
                         <p className="text-gray-600">No graded exams available for trainees in this class.</p>
                       ) : (
