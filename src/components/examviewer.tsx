@@ -5,9 +5,14 @@ import { useLMS } from "@/app/context/lmscontext"
 import { Button } from "@/components/ui/button"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { toast } from "react-hot-toast"
-import { Clock, BookOpen } from "lucide-react"
+import { Clock, BookOpen, ArrowLeft } from "lucide-react"
 import { useExamSecurity } from "@/hooks/use-exam-security"
 import Loading from "./pages/loadingcomponents"
+import { useAuth } from "@/app/context/auth"
+
+interface User {
+  role: string;
+}
 
 interface Question {
   id: string
@@ -32,6 +37,7 @@ export function ExamViewer() {
   const [timeLeft, setTimeLeft] = useState<number | null>(null)
   const [hasSubmitted, setHasSubmitted] = useState(false)
   const isSubmittingRef = useRef(false)
+  const { user } = useAuth()
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000"
 
   useEffect(() => {
@@ -251,9 +257,12 @@ export function ExamViewer() {
                   <span>Time Left: {formatTime(timeLeft)}</span>
                 </div>
               </div>
-              <Button onClick={() => setCurrentExam(null)} variant="outline" size="sm">
-                Back to Lessons
+              {user && user.role !== "new_trainee" && (
+                <Button onClick={() => setCurrentExam(null)} variant="outline" size="sm" className="flex items-center gap-2">
+                <ArrowLeft className="w-4 h-4"/>
+                Back
               </Button>
+              )}
             </div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
               {currentExam.title}

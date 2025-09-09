@@ -129,12 +129,12 @@ export function ResultsViewer() {
                   {selectedExam.answers.map((answer, ansIndex) => (
                     <div key={ansIndex} className="mb-6">
                       <p className="font-medium text-lg text-gray-900 dark:text-white mb-2">
-                        {ansIndex + 1}. {answer.question}
+                        {ansIndex + 1}. {answer.question}{" "}<span className="text-sm text-gray-500">(Marks: {answer.marks})</span>
                       </p>
                       <div className="relative mb-4 border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-white dark:bg-gray-700">
-                        <p className="text-gray-800">Your Answer: <span className="text-sky-800">{answer.trainee_answer}</span></p>
-                        <div className="absolute inset-0 bg-gray-200 dark:bg-gray-900 opacity-40 flex items-center justify-center pointer-events-none">
-                          <span className="text-5xl font-bold text-red-800 dark:text-white">
+                        <p className="text-gray-800">Your Answer: <span className="text-blue-700">{answer.trainee_answer}</span></p>
+                        <div className="absolute inset-0 bg-gray-200 dark:bg-gray-900 opacity-30 flex items-center justify-center pointer-events-none">
+                          <span className="text-8xl font-bold text-red-800 dark:text-white">
                             {answer.awarded_marks}
                           </span>
                         </div>
@@ -144,9 +144,6 @@ export function ResultsViewer() {
                           <p className="text-gray-800 dark:text-gray-200">Expected Answer: {answer.expected_answer}</p>
                         </div>
                       )}
-                      <p className="text-sm text-gray-500">
-                        Marks: {answer.marks}
-                      </p>
                     </div>
                   ))}
                 </CardContent>

@@ -23,8 +23,6 @@ import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import type { Announcement } from "@/app/types";
 import logo from "../../public/newark-svg.png";
-import { ResultsViewer } from "./resultsviewer"; // Adjust path as needed
-import { ExamViewer } from "./examviewer"; // Ensure this is imported
 
 interface SidebarProps {
   isOpen: boolean;
@@ -206,7 +204,8 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
                         key={exam.id}
                         onClick={() => {
                           setCurrentExam && setCurrentExam(exam);
-                          setActiveComponent("exam")
+                          setActiveComponent("exam");
+                          onToggle(); // Close sidebar on mobile
                         }}
                         className="w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                       >
@@ -271,9 +270,10 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
                             return (
                               <button
                                 key={lesson.id}
-                                onClick={() =>
-                                  setCurrentLesson && setCurrentLesson(lesson)
-                                }
+                                onClick={() => {
+                                  setCurrentLesson && setCurrentLesson(lesson);
+                                  onToggle(); // Close sidebar on mobile
+                                }}
                                 className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
                               >
                                 <div className="flex items-center space-x-3">
@@ -323,7 +323,10 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
                       Results
                     </h3>
                     <Button
-                      onClick={() => setActiveComponent("results")}
+                      onClick={() => {
+                        setActiveComponent("results");
+                        onToggle(); // Close sidebar on mobile
+                      }}
                       className={cn(
                         "w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                         // Removed activeComponent check since it's not defined locally
