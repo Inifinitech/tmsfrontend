@@ -23,6 +23,7 @@ interface Question {
   question: string;
   type: string;
   marks: string;
+  expected_answer?: string;
   answerFormat: 'sentence' | 'point';
 }
 
@@ -127,6 +128,7 @@ export default function ExamManagement() {
     question: '',
     type: 'essay',
     marks: '',
+    expected_answer: '',
     answerFormat: 'sentence',
   });
   const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -151,6 +153,7 @@ export default function ExamManagement() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all");
   const [traineeAverages, setTraineeAverages] = useState<TraineeAverage[]>([]);
   const [showTraineeAverages, setShowTraineeAverages] = useState(false);
+  const [canReleaseResults, setCanReleaseResults] = useState(false)
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -220,6 +223,15 @@ export default function ExamManagement() {
     };
   }, [user, classes, selectedClass]);
 
+  useEffect(() => {
+    if (selectedExamId && submissions.length > 0) {
+      const allGraded = submissions.every((submission) => submission.graded);
+      setCanReleaseResults(allGraded);
+    } else {
+      setCanReleaseResults(false);
+    }
+  }, [submissions, selectedExamId])
+
   const filteredExams = exams.filter((exam) => 
     statusFilter === "all" ? true : exam.status === statusFilter
   );
@@ -258,6 +270,9 @@ export default function ExamManagement() {
           if (prev.some((s) => s.id === data.submission.id)) return prev;
           return [...prev, data.submission];
         });
+      } else if (data.event === "results_released" && data.exam_id === selectedExamId) {
+        toast.success("Results have been released to trainees");
+        setCanReleaseResults(false)
       }
     };
 
@@ -434,6 +449,7 @@ export default function ExamManagement() {
       question: '',
       type: 'essay',
       marks: '',
+      expected_answer: '',
       answerFormat: 'sentence',
     });
     toast.success('Question added to exam');
@@ -444,7 +460,7 @@ export default function ExamManagement() {
   };
 
   const handleSaveQuestion = () => {
-    if (!editingQuestion || !editingQuestion.question || !editingQuestion.marks || !editingQuestion.answerFormat) {
+    if (!editingQuestion || !editingQuestion.question || !editingQuestion.expected_answer || !editingQuestion.marks || !editingQuestion.answerFormat) {
       toast.error('Please fill in all question fields');
       return;
     }
@@ -495,6 +511,7 @@ export default function ExamManagement() {
             question: q.question,
             type: q.type,
             marks: parseInt(q.marks),
+            expected_answer: q.expected_answer,
             answer_format: q.answerFormat,
           })),
           status: 'active',
@@ -558,6 +575,7 @@ export default function ExamManagement() {
             question: q.question,
             type: q.type,
             marks: parseInt(q.marks),
+            expected_answer: q.expected_answer,
             answer_format: q.answerFormat,
           })),
           status: 'draft',
@@ -612,6 +630,7 @@ export default function ExamManagement() {
           question: q.question,
           type: q.type,
           marks: q.marks.toString(),
+          expected_answer: q.expected_answer || "",
           answerFormat: q.answer_format,
         })),
         status: examData.status || 'draft',
@@ -638,6 +657,7 @@ export default function ExamManagement() {
       question: '',
       type: 'essay',
       marks: '',
+      expected_answer: '',
       answerFormat: 'sentence',
     });
   };
@@ -906,6 +926,45 @@ export default function ExamManagement() {
     XLSX.writeFile(workbook, `Average_Grades_for_${selectedClass?.class_id || 'Class'}_${new Date().toISOString().split('T')[0]}.xlsx`)
   }
 
+  const handleReleaseResults = async () => {
+    if (!selectedExamId || !user?.is_admin) return;
+
+    setLoading(true);
+    setLoadingSubmissionTab(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      if (!token) {
+        toast.error("No authentication token found");
+        return;
+      }
+
+      const response = await fetch(`${api}/submissions/${selectedExamId}/release-results`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "Cache-Control": "no-cache",
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "Failed to release results");
+      }
+
+      toast.success("Results released successfully to trainees");
+      setCanReleaseResults(false); // Disable button after release
+      // Optionally refresh submissions or exam data if needed
+      handleFetchSubmissions(selectedExamId);
+    } catch (error) {
+      console.error("Error releasing results:", error);
+      toast.error("Failed to release results");
+    } finally {
+      setLoading(false);
+      setLoadingSubmissionTab(false);
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -1018,7 +1077,7 @@ export default function ExamManagement() {
               <div className="space-y-4">
                 <h4 className="font-medium">Questions ({examForm.questions.length})</h4>
                 {examForm.questions.length > 0 ? (
-                  <div className="border rounded-lg p-4 max-h-60 overflow-y-auto">
+                  <div className="border rounded-lg p-4 max-h-60 overflow-y-auto bg-green-100">
                     {examForm.questions.map((question, index) => (
                       <div key={question.id} className="flex items-center justify-between p-2 border-b last:border-b-0">
                         <div className="flex-1">
@@ -1049,6 +1108,21 @@ export default function ExamManagement() {
                     onChange={(e) => setCurrentQuestion({ ...currentQuestion, question: e.target.value })}
                     placeholder="Enter question..."
                     rows={2}
+                    className="bg-blue-100"
+                    disabled={loading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="expectedAnswer" className="italic text-gray-500">
+                    Expected Answer (optional)
+                  </Label>
+                  <Textarea
+                    id="expectedAnswer"
+                    value={currentQuestion.expected_answer || ""}
+                    onChange={(e) => setCurrentQuestion({ ...currentQuestion, expected_answer: e.target.value })}
+                    placeholder="Enter expected answer..."
+                    rows={2}
+                    className="bg-pink-100"
                     disabled={loading}
                   />
                 </div>
@@ -1257,7 +1331,15 @@ export default function ExamManagement() {
                   ) : submissions.length === 0 ? (
                     <p className="text-gray-600">No submissions available for this exam.</p>
                   ) : (
-                    submissions.map((submission) => (
+                    <>
+                    <div className="flex justify-end mb-4">
+                        {canReleaseResults && user?.is_admin && (
+                          <Button onClick={handleReleaseResults} disabled={loading}>
+                            Release Results
+                          </Button>
+                        )}
+                      </div>
+                    {submissions.map((submission) => (
                       <div key={submission.id} className="border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex-1">
@@ -1291,7 +1373,8 @@ export default function ExamManagement() {
                           </Button>
                         </div>
                       </div>
-                    ))
+                    ))}
+                    </>
                   )}
                 </div>
               ) : (
@@ -1613,6 +1696,20 @@ export default function ExamManagement() {
                   onChange={(e) => setEditingQuestion({ ...editingQuestion, question: e.target.value })}
                   placeholder="Enter question..."
                   rows={2}
+                  disabled={loading}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editExpectedAnswer" className="italic text-gray-500">
+                  Expected Answer (optional)
+                </Label>
+                <Textarea
+                  id="editExpectedAnswer"
+                  value={editingQuestion.expected_answer ?? ""}
+                  onChange={(e) => setEditingQuestion({ ...editingQuestion, expected_answer: e.target.value })}
+                  placeholder="Enter expected answer..."
+                  rows={2}
+                  className="bg-gray-100"
                   disabled={loading}
                 />
               </div>

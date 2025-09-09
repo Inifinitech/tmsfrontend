@@ -6,7 +6,15 @@ import { useAuth } from "@/app/context/auth";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, X, User, LogOut, Settings, GraduationCap, NotebookPen } from "lucide-react";
+import {
+  CheckCircle,
+  X,
+  User,
+  LogOut,
+  Settings,
+  GraduationCap,
+  NotebookPen,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
@@ -14,7 +22,9 @@ import { useRouter } from "next/navigation";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import type { Announcement } from "@/app/types";
-import logo from '../../public/newark-svg.png'
+import logo from "../../public/newark-svg.png";
+import { ResultsViewer } from "./resultsviewer"; // Adjust path as needed
+import { ExamViewer } from "./examviewer"; // Ensure this is imported
 
 interface SidebarProps {
   isOpen: boolean;
@@ -23,41 +33,69 @@ interface SidebarProps {
   announcements: Announcement[];
   unreadCount: number;
   onNotificationClick: () => void;
+  setActiveComponent: React.Dispatch<React.SetStateAction<"lesson" | "exam" | "results">>;
 }
 
-export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
-  const { modules, setCurrentLesson, isLessonCompleted, exams, setCurrentExam, submittedExams } = useLMS();
+export default function Sidebar({ isOpen, onToggle, className, setActiveComponent, announcements, unreadCount, onNotificationClick }: SidebarProps) {
+  const {
+    modules,
+    setCurrentLesson,
+    isLessonCompleted,
+    exams,
+    setCurrentExam,
+    submittedExams,
+  } = useLMS();
   const { user, logout } = useAuth();
-  const router = useRouter()
-  const token = localStorage.getItem('access_token')
+  const router = useRouter();
 
-    useEffect(() => {
+  const [hasReleasedResults, setHasReleasedResults] = useState(false);
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+
+  useEffect(() => {
     if (!user) {
       const timeout = setTimeout(() => {
         router.push("/login");
-      }, 1500); // give user 1.5s to see the message
-
+      }, 1500);
       return () => clearTimeout(timeout);
     }
+    fetchReleasedResults();
   }, [user, router]);
 
-  const capitalize = (str: string) => {
-    if (!str) return 'Unknown';
+  const fetchReleasedResults = async () => {
+    if (!user) return;
+    try {
+      const token = localStorage.getItem("access_token");
+      const response = await fetch(`${api}/submissions/released-results/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setHasReleasedResults(data.length > 0); // True if array is not empty
+      } else {
+        console.error("API response not OK:", response.status, await response.text());
+      }
+    } catch (error) {
+      console.error("Error checking released results:", error);
+    }
+  };
 
-    const exceptions = ['bdo', 'hr', 'it', 'smt', 'ceo'];
+  const capitalize = (str: string) => {
+    if (!str) return "Unknown";
+
+    const exceptions = ["bdo", "hr", "it", "smt", "ceo"];
 
     return str
       .toLowerCase()
       .split(/[\s-_]/)
-      .map(word => 
+      .map((word) =>
         exceptions.includes(word)
-        ? word.toUpperCase()
-        : word.charAt(0).toUpperCase() + word.slice(1)
+          ? word.toUpperCase()
+          : word.charAt(0).toUpperCase() + word.slice(1)
       )
-      .join(' ')
-  }
+      .join(" ");
+  };
 
-  if (!user) {   
+  if (!user) {
     return (
       <div className="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-gray-900 p-4">
         <p className="text-red-600">No user logged in. Redirecting to login ...</p>
@@ -69,14 +107,28 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
     (exam) =>
       user.role !== "admin" &&
       user.role !== "super_admin" &&
-      user.class_id && exam.assign_to?.includes(user.class_id) &&
+      user.class_id &&
+      exam.assign_to?.includes(user.class_id) &&
       !submittedExams.includes(exam.id)
   );
-  
+
+  const navItems = [
+    { label: "Lessons", component: null }, // Placeholder for lessons section
+    ...(user.role === "trainee" || user.role === "new_trainee"
+      ? [
+          { label: "Exams", component: "ExamViewer" },
+          ...(hasReleasedResults ? [{ label: "Results", component: "ResultsViewer" }] : []),
+        ]
+      : []),
+  ];
+
   return (
     <>
       {isOpen && (
-        <div className="fixed inset-0 bg-black/20 z-40 lg:hidden" onClick={onToggle} />
+        <div
+          className="fixed inset-0 bg-black/20 z-40 lg:hidden"
+          onClick={onToggle}
+        />
       )}
       <div
         className={cn(
@@ -90,16 +142,23 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
         <div className="flex flex-col h-full">
           <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-2">
-              <Image 
+              <Image
                 src={logo}
                 alt="newark-logo"
                 priority
                 height={32}
                 width={25}
               />
-              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">Newark-Instructure</h1>
+              <h1 className="text-xl font-bold text-[#dbbe00] dark:text-white">
+                Newark-Instructure
+              </h1>
             </div>
-            <Button variant="ghost" size="sm" onClick={onToggle} className="lg:hidden">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggle}
+              className="lg:hidden"
+            >
               <X className="w-4 h-4" />
             </Button>
           </div>
@@ -116,16 +175,20 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {user?.email || "No email"}
                 </p>
-                  <Badge
-                    variant={user?.role === "admin" || user?.role === "super_admin" ? "default" : "default"}
-                    className="text-xs mt-1"
-                  >
-                    {user?.traineeType
-                      ? capitalize(user.traineeType.replace('_', ' '))
-                      : user?.role
-                      ? capitalize(user.role.replace('_', ' '))
-                      : "unknown"}
-                  </Badge>
+                <Badge
+                  variant={
+                    user?.role === "admin" || user?.role === "super_admin"
+                      ? "default"
+                      : "default"
+                  }
+                  className="text-xs mt-1"
+                >
+                  {user?.traineeType
+                    ? capitalize(user.traineeType.replace("_", " "))
+                    : user?.role
+                    ? capitalize(user.role.replace("_", " "))
+                    : "unknown"}
+                </Badge>
               </div>
             </div>
           </div>
@@ -134,12 +197,17 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
             <div className="space-y-6">
               {(userExams.length > 0 || user.role === "new_trainee") && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Current Exams</h3>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    Current Exams
+                  </h3>
                   {userExams.length > 0 ? (
                     userExams.map((exam) => (
                       <Button
                         key={exam.id}
-                        onClick={() => setCurrentExam ? setCurrentExam(exam) : null}
+                        onClick={() => {
+                          setCurrentExam && setCurrentExam(exam);
+                          setActiveComponent("exam")
+                        }}
                         className="w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                       >
                         <div className="flex items-center space-x-3">
@@ -159,7 +227,9 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                     ))
                   ) : (
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {user.role === "new_trainee" ? "No exams assigned to your class yet." : "No exams available."}
+                      {user.role === "new_trainee"
+                        ? "No exams assigned to your class yet."
+                        : "No exams available."}
                     </p>
                   )}
                 </div>
@@ -195,11 +265,15 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                         </div>
                         <div className="space-y-1">
                           {module.lessons.map((lesson) => {
-                            const isCompleted = isLessonCompleted ? isLessonCompleted(lesson.id) : false;
+                            const isCompleted = isLessonCompleted
+                              ? isLessonCompleted(lesson.id)
+                              : false;
                             return (
                               <button
                                 key={lesson.id}
-                                onClick={() => setCurrentLesson ? setCurrentLesson(lesson) : null}
+                                onClick={() =>
+                                  setCurrentLesson && setCurrentLesson(lesson)
+                                }
                                 className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
                               >
                                 <div className="flex items-center space-x-3">
@@ -240,6 +314,34 @@ export default function Sidebar({ isOpen, onToggle, className }: SidebarProps) {
                   )}
                 </div>
               )}
+
+              {/* Results Navigation Item */}
+              {(user.role === "trainee" || user.role === "new_trainee") &&
+                hasReleasedResults && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                      Results
+                    </h3>
+                    <Button
+                      onClick={() => setActiveComponent("results")}
+                      className={cn(
+                        "w-full text-left p-3 rounded-lg bg-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                        // Removed activeComponent check since it's not defined locally
+                      )}
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center">
+                          <CheckCircle className="w-3 h-3 text-green-600 dark:text-green-400" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                            View Results
+                          </p>
+                        </div>
+                      </div>
+                    </Button>
+                  </div>
+                )}
             </div>
           </ScrollArea>
 

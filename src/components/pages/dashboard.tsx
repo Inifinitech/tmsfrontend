@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Sidebar from '@/components/sidebar';
 import LessonViewer from './lessonviewer';
 import { ExamViewer } from '../examviewer';
+import { ResultsViewer } from '../resultsviewer';
 import NotificationPanel from './notificationpanel';
 import { Button } from '@/components/ui/button';
 import { Menu, Bell } from 'lucide-react';
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [activeComponent, setActiveComponent] = useState<"lesson" | "exam" | "results">("lesson");
   const { currentExam } = useLMS();
   const { user } = useAuth();
   const router = useRouter()
@@ -140,6 +142,8 @@ export default function Dashboard() {
         announcements={announcements}
         unreadCount={unreadCount}
         onNotificationClick={handleNotifClick}
+        setActiveComponent={setActiveComponent}
+        
       />
       
       <div className={`flex flex-col flex-1 lg:pl-72 transition-opacity duration-300 ${sidebarOpen ? 'lg:opacity-100 opacity-70 lg:transition-none' : 'opacity-100'}`}>
@@ -190,7 +194,14 @@ export default function Dashboard() {
           </div>
         )}
 
-        {!notifOpen && (currentExam ? <ExamViewer /> : <LessonViewer />)}
+        {!notifOpen && (
+          <>
+            {activeComponent === "lesson" && <LessonViewer />}
+            {activeComponent === "exam" && currentExam && <ExamViewer />}
+            {activeComponent === "results" && <ResultsViewer />}
+          </>
+        )}
+
       </div>
     </div>
   );
