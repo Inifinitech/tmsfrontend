@@ -150,7 +150,7 @@ export default function ExamManagement() {
   const [loadingSubmissionTab, setLoadingSubmissionTab] = useState(false);
   const [loadingGradeTab, setLoadingGradeTab] = useState(false);
   const [loadingCreate, setLoadingCreate] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "draft" | "archived">("active");
   const [traineeAverages, setTraineeAverages] = useState<TraineeAverage[]>([]);
   const [showTraineeAverages, setShowTraineeAverages] = useState(false);
   const [canReleaseResults, setCanReleaseResults] = useState(false)
@@ -1179,21 +1179,31 @@ export default function ExamManagement() {
             <CardHeader>
               <CardTitle>Active Exams</CardTitle>
               <CardDescription>Monitor and manage assigned exams</CardDescription>
-              <div className='flex space-y-1'>
-                <Select
-                  value={statusFilter}
-                  onValueChange={(value) => setStatusFilter(value as "all" | "active" | "draft" | "archived")}
+              <div className='flex space-x-2'>
+                <Button
+                  variant={statusFilter === 'active' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('active')}
                 >
-                  <SelectTrigger className='w-[130px]'>
-                    <SelectValue placeholder="Filter by status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>All Statuses</SelectItem>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="draft">Drafts</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
+                  Active
+                </Button>
+                <Button
+                  variant={statusFilter === 'draft' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('draft')}
+                >
+                  Drafts
+                </Button>
+                <Button
+                  variant={statusFilter === 'archived' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('archived')}
+                >
+                  Archived
+                </Button>
+                <Button
+                  variant={statusFilter === 'all' ? 'default' : 'outline'}
+                  onClick={() => setStatusFilter('all')}
+                >
+                  All Statuses
+                </Button>
               </div>
             </CardHeader>
             <CardContent>
