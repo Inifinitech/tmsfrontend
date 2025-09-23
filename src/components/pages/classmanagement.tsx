@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw, Download, Eye } from 'lucide-react';
+import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw, Download, Eye, ChevronDown, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
@@ -73,6 +73,9 @@ export default function ClassManagement() {
   const [attendanceLoading, setAttendanceLoading] = useState<{ [traineeId: string]: { present: boolean; absent: boolean; apologies: boolean } }>({});
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [classToDelete, setClassToDelete] = useState<Class | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   // Function to format date to YYYY-MM-DD in local timezone
@@ -87,7 +90,7 @@ export default function ClassManagement() {
     if (user && (user.role === 'admin' || user.role === 'super_admin')) {
       fetchClasses();
     }
-  }, [user]);
+  }, [user, statusFilter]);
 
   useEffect(() => {
     if (classes.length > 0) {
@@ -110,7 +113,8 @@ export default function ClassManagement() {
 
     setLoading(true);
     try {
-      const response = await fetch(`${api}/classes/`, {
+      const endpoint = statusFilter === 'active' ? `${api}/classes/` : `${api}/classes/all`;
+      const response = await fetch(endpoint, {
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${token}`,
@@ -193,7 +197,7 @@ export default function ClassManagement() {
       const attendanceResponse = await fetch(`${api}/classes/${classId}/attendance?date=${formatDateLocal(viewAttendanceDate)}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!attendanceResponse.ok) {
+      if (!traineesResponse.ok) {
         const errorData = await attendanceResponse.json();
         throw new Error(errorData.detail || 'Failed to fetch attendance');
       }
@@ -377,7 +381,6 @@ export default function ClassManagement() {
       return;
     }
 
-    // Validate trainee is in the class
     const traineeExists = trainees.some((trainee) => trainee.id === traineeId);
     if (!traineeExists) {
       console.log('Trainee not found in trainees:', traineeId, 'Trainees:', trainees.map(t => t.id));
@@ -434,10 +437,10 @@ export default function ClassManagement() {
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new()
+    const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Attendance');
-    XLSX.writeFile(workbook, `${selectedClass.class_id}_Attendance_${formatDateLocal(viewAttendanceDate)}.xlsx`)
-  }
+    XLSX.writeFile(workbook, `${selectedClass.class_id}_Attendance_${formatDateLocal(viewAttendanceDate)}.xlsx`);
+  };
 
   const handleBack = () => {
     setSelectedClassId(null);
@@ -462,6 +465,21 @@ export default function ClassManagement() {
     const apologies = attendanceForDate.attendance.filter((a) => a.status === 'apologies').length;
     return { total, present, absent, apologies };
   };
+
+  // Filter and sort classes
+  const filteredClasses = classes
+    .filter((cls) =>
+      statusFilter === 'all' ? true : cls.status === statusFilter
+    )
+    .filter((cls) =>
+      searchQuery
+        ? cls.class_id.toLowerCase().includes(searchQuery.toLowerCase())
+        : true
+    )
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  // Slice classes for pagination
+  const displayedClasses = isExpanded ? filteredClasses : filteredClasses.slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -528,22 +546,22 @@ export default function ClassManagement() {
                         </Popover>
                       </div>
                       <div className='flex space-x-4'>
-                      <Button
-                        onClick={() => fetchClassData(selectedClassId!)}
-                        disabled={loadingViewAttendance}
-                        className="w-[200px] bg-cyan-600 hover:bg-cyan-700"
-                      >
-                        <Eye />
-                        {loadingViewAttendance ? 'Loading...' : 'View Attendance'}
-                      </Button>
-                      <Button
+                        <Button
+                          onClick={() => fetchClassData(selectedClassId!)}
+                          disabled={loadingViewAttendance}
+                          className="w-[200px] bg-cyan-600 hover:bg-cyan-700"
+                        >
+                          <Eye />
+                          {loadingViewAttendance ? 'Loading...' : 'View Attendance'}
+                        </Button>
+                        <Button
                           onClick={handleDownloadXLSX}
                           disabled={loadingViewAttendance || !attendanceForDate}
                           className="w-[200px] bg-cyan-600 hover:bg-cyan-700"
                         >
-                        <Download />
-                        Download XLSX
-                      </Button>
+                          <Download />
+                          Download XLSX
+                        </Button>
                       </div>
                       {attendanceForDate && (
                         <Table>
@@ -822,106 +840,173 @@ export default function ClassManagement() {
                   <CardTitle className="text-lg font-medium">Existing Classes</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {loading ? (
-                    <Skeleton count={3} height={40} />
-                  ) : classes.length === 0 ? (
-                    <p className="text-gray-600">No classes found. Create one to get started.</p>
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Class Name</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Members Count</TableHead>
-                          <TableHead>Date Created</TableHead>
-                          <TableHead>Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {classes.map((cls) => (
-                          <TableRow key={cls.id}>
-                            <TableCell>{cls.class_id}</TableCell>
-                            <TableCell>
-                              <Badge variant={cls.status === 'active' ? 'default' : 'secondary'}>
-                                {cls.status.charAt(0).toUpperCase() + cls.status.slice(1)}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              {memberCounts[cls.id] !== undefined ? memberCounts[cls.id] : <Skeleton width={20} />}
-                            </TableCell>
-                            <TableCell>{format(new Date(cls.created_at), 'PP')}</TableCell>
-                            <TableCell>
-                              <div className="flex space-x-2">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    setEditClassData({ id: cls.id, class_id: cls.class_id, status: cls.status as 'active' | 'archived' });
-                                    setIsEditing(true);
-                                    setActionLoading((prev) => ({
-                                      ...prev,
-                                      [cls.id]: { ...prev[cls.id], edit: true },
-                                    }));
-                                  }}
-                                  disabled={actionLoading[cls.id]?.edit}
-                                  className="border-gray-300"
-                                >
-                                  {actionLoading[cls.id]?.edit ? (
-                                    <>
-                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                                      Loading...
-                                    </>
-                                  ) : (
-                                    <Edit className="w-4 h-4" />
-                                  )}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleOpenDeleteModal(cls)}
-                                  className="border-gray-300"
-                                >
-                                  <Trash className="w-4 h-4" />
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleViewTrainees(cls.id)}
-                                  disabled={actionLoading[cls.id]?.viewTrainees}
-                                  className="border-gray-300"
-                                >
-                                  {actionLoading[cls.id]?.viewTrainees ? (
-                                    <>
-                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                                      Loading...
-                                    </>
-                                  ) : (
-                                    <Users className="w-4 h-4" />
-                                  )}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => handleViewAttendance(cls.id)}
-                                  disabled={actionLoading[cls.id]?.viewAttendance}
-                                  className="border-gray-300"
-                                >
-                                  {actionLoading[cls.id]?.viewAttendance ? (
-                                    <>
-                                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                                      Loading...
-                                    </>
-                                  ) : (
-                                    <CalendarIcon className="w-4 h-4" />
-                                  )}
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
+                  <div className="space-y-4">
+                    <div className="flex space-x-2 mb-4">
+                      <Button
+                        variant={statusFilter === 'active' ? 'default' : 'outline'}
+                        onClick={() => {
+                          setStatusFilter('active');
+                          setIsExpanded(false);
+                          setSearchQuery('');
+                        }}
+                        className={statusFilter === 'active' ? 'bg-cyan-600 hover:bg-cyan-700' : ''}
+                      >
+                        Active
+                      </Button>
+                      <Button
+                        variant={statusFilter === 'archived' ? 'default' : 'outline'}
+                        onClick={() => {
+                          setStatusFilter('archived');
+                          setIsExpanded(false);
+                          setSearchQuery('');
+                        }}
+                        className={statusFilter === 'archived' ? 'bg-cyan-600 hover:bg-cyan-700' : ''}
+                      >
+                        Archived
+                      </Button>
+                      <Button
+                        variant={statusFilter === 'all' ? 'default' : 'outline'}
+                        onClick={() => {
+                          setStatusFilter('all');
+                          setIsExpanded(false);
+                          setSearchQuery('');
+                        }}
+                        className={statusFilter === 'all' ? 'bg-cyan-600 hover:bg-cyan-700' : ''}
+                      >
+                        All Statuses
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="search_class_id" className="font-medium">Search Class</Label>
+                      <div className="relative">
+                        <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <Input
+                          id="search_class_id"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search by class ID..."
+                          className="pl-8 border-gray-300 focus:border-cyan-500"
+                        />
+                      </div>
+                    </div>
+                    {loading ? (
+                      <Skeleton count={3} height={40} />
+                    ) : filteredClasses.length === 0 ? (
+                      <p className="text-gray-600">
+                        No classes found{searchQuery ? ' for this search query' : ' for this status'}. 
+                        {searchQuery ? ' Try a different search term.' : ' Try checking other statuses.'}
+                      </p>
+                    ) : (
+                      <>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Class Name</TableHead>
+                              <TableHead>Status</TableHead>
+                              <TableHead>Members Count</TableHead>
+                              <TableHead>Date Created</TableHead>
+                              <TableHead>Actions</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {displayedClasses.map((cls) => (
+                              <TableRow key={cls.id}>
+                                <TableCell>{cls.class_id}</TableCell>
+                                <TableCell>
+                                  <Badge variant={cls.status === 'active' ? 'default' : 'secondary'}>
+                                    {cls.status.charAt(0).toUpperCase() + cls.status.slice(1)}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {memberCounts[cls.id] !== undefined ? memberCounts[cls.id] : <Skeleton width={20} />}
+                                </TableCell>
+                                <TableCell>{format(new Date(cls.created_at), 'PP')}</TableCell>
+                                <TableCell>
+                                  <div className="flex space-x-2">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setEditClassData({ id: cls.id, class_id: cls.class_id, status: cls.status as 'active' | 'archived' });
+                                        setIsEditing(true);
+                                        setActionLoading((prev) => ({
+                                          ...prev,
+                                          [cls.id]: { ...prev[cls.id], edit: true },
+                                        }));
+                                      }}
+                                      disabled={actionLoading[cls.id]?.edit}
+                                      className="border-gray-300"
+                                    >
+                                      {actionLoading[cls.id]?.edit ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        <Edit className="w-4 h-4" />
+                                      )}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleOpenDeleteModal(cls)}
+                                      className="border-gray-300"
+                                    >
+                                      <Trash className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleViewTrainees(cls.id)}
+                                      disabled={actionLoading[cls.id]?.viewTrainees}
+                                      className="border-gray-300"
+                                    >
+                                      {actionLoading[cls.id]?.viewTrainees ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        <Users className="w-4 h-4" />
+                                      )}
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => handleViewAttendance(cls.id)}
+                                      disabled={actionLoading[cls.id]?.viewAttendance}
+                                      className="border-gray-300"
+                                    >
+                                      {actionLoading[cls.id]?.viewAttendance ? (
+                                        <>
+                                          <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                                          Loading...
+                                        </>
+                                      ) : (
+                                        <CalendarIcon className="w-4 h-4" />
+                                      )}
+                                    </Button>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                        {filteredClasses.length > 5 && !isExpanded && (
+                          <div className="flex justify-center mt-4">
+                            <Button
+                              variant="outline"
+                              onClick={() => setIsExpanded(true)}
+                              className="flex items-center space-x-2"
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                              <span>Show More</span>
+                            </Button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -929,12 +1014,12 @@ export default function ClassManagement() {
           <Dialog open={isEditing} onOpenChange={(open) => {
             setIsEditing(open);
             if (!open && editClassData.id) {
-              setEditClassData({ id: '', class_id: '', status: 'active' });
               setActionLoading((prev) => ({
                 ...prev,
                 [editClassData.id]: { ...prev[editClassData.id], edit: false },
               }));
             }
+            setEditClassData({ id: '', class_id: '', status: 'active' });
           }}>
             <DialogContent>
               <DialogHeader>

@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import Loading from './loadingcomponents';
-import { Plus, FileText, Users, CheckCircle, GraduationCap, Edit, Download } from 'lucide-react';
+import { Plus, FileText, Users, CheckCircle, GraduationCap, Copy, Edit, Download } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
@@ -435,6 +435,57 @@ export default function ExamManagement() {
     }
   };
 
+  const handleRecreateExam = async (exam: Exam) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      toast.error('No authentication token found');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${api}/exams/${exam.id}/recreate`, {
+        method: 'POST',
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "Cache-Control": "no-cache",
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to recreate exam');
+      }
+
+      const newExamData = await response.json();
+      setExamForm({
+        id: newExamData.id,
+        title: newExamData.title,
+        duration: newExamData.duration.toString(),
+        date: newExamData.date,
+        passingMarks: newExamData.passing_marks.toString(),
+        assignTo: newExamData.assign_to || [],
+        questions: newExamData.questions.map((q: any) => ({
+          id: q.id,
+          question: q.question,
+          type: q.type,
+          marks: q.marks.toString(),
+          expected_answer: q.expected_answer || "",
+          answerFormat: q.answer_format,
+        })),
+        status: newExamData.status || 'draft',
+      });
+      setActiveExamSubTab('create');
+      toast.success('Exam recreated successfully, ready for editing');
+    } catch (error) {
+      console.error('Error recreating exam:', error);
+      toast.error('Failed to recreate exam');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const addQuestion = () => {
     if (!currentQuestion.question || !currentQuestion.marks || !currentQuestion.answerFormat) {
       toast.error('Please fill in all question fields');
@@ -460,7 +511,7 @@ export default function ExamManagement() {
   };
 
   const handleSaveQuestion = () => {
-    if (!editingQuestion || !editingQuestion.question || !editingQuestion.expected_answer || !editingQuestion.marks || !editingQuestion.answerFormat) {
+    if (!editingQuestion || !editingQuestion.question || !editingQuestion.marks || !editingQuestion.answerFormat) {
       toast.error('Please fill in all question fields');
       return;
     }
@@ -1255,6 +1306,9 @@ export default function ExamManagement() {
                           </Select>
                           <Button size="sm" variant="outline" onClick={() => handleEditExam(exam)}>
                             <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => handleRecreateExam(exam)}>
+                            <Copy className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
