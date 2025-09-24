@@ -42,6 +42,11 @@ interface AuthContextType {
     class_id?: string,
     role?: "new_trainee" | "existing_trainee" | "smt" | "ceo" | "admin" | "super_admin"
   ) => Promise<void>;
+  generateSignupToken: (
+    traineeType: string,
+    role: string,
+    class_id?: string
+  ) => Promise<string>;
   updateUserStatus: (userId: string, status: "active" | "disabled") => Promise<boolean>;
   deleteUser: (userId: string) => Promise<boolean>;
   refreshUserPage: (page: number, pageSize: number) => Promise<PaginatedUsers>;
@@ -53,7 +58,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,14 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const api = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   useEffect(() => {
-  if (typeof window !== 'undefined') {
-    const cachedUser = localStorage.getItem("cached_user");
-    if (cachedUser) {
-      setUser(JSON.parse(cachedUser));
+    if (typeof window !== 'undefined') {
+      const cachedUser = localStorage.getItem("cached_user");
+      if (cachedUser) {
+        setUser(JSON.parse(cachedUser));
+      }
+      setLoading(false);
     }
-    setLoading(false);
-  }
-}, []);
+  }, []);
 
   const fetchUserDetails = async (token: string, useCache: boolean = true): Promise<User | null> => {
     if (useCache && user) {
@@ -172,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchAllUsers = async (): Promise<void> => {
     const token = localStorage.getItem("access_token");
-    setLoading(true)
+    setLoading(true);
     try {
       const response = await fetch(`${api}/auth/all-users`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -198,7 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Error fetching users:', error);
       toast.error('Failed to load user list');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   };
 
@@ -306,11 +311,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const data = await response.json();
-      toast.success(`User ${email} created!`);
+      // toast.success(`User ${email} created!`);
       return data;
     } catch (error: any) {
       console.error("Sign-up error:", error);
       toast.error(error.message || "Sign-up failed");
+      throw error;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateSignupToken = async (
+    traineeType: string,
+    role: string,
+    class_id?: string
+  ): Promise<string> => {
+    setLoading(true);
+    try {
+      const token = localStorage.getItem("access_token");
+      if (!token) {
+        throw new Error("No token found. Please log in.");
+      }
+      const payload = { trainee_type: traineeType, role, class_id };
+      const response = await fetch(`${api}/auth/generate-signup-token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        let errorMessage = "Failed to generate signup token";
+        if (errorData.detail) {
+          errorMessage = typeof errorData.detail === "string" ? errorData.detail : errorData.detail.map((err: any) => err.msg || "Error").join(", ");
+        }
+        throw new Error(errorMessage);
+      }
+
+      const { token: signupToken } = await response.json();
+      const signupLink = `${window.location.origin}/signup/${signupToken}`;
+      toast.success("Signup link generated successfully!");
+      return signupLink;
+    } catch (error: any) {
+      console.error("Generate signup token error:", error);
+      toast.error(error.message || "Failed to generate signup token");
       throw error;
     } finally {
       setLoading(false);
@@ -375,14 +423,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("cached_user");
     setUser(null);
     setUsers([]);
-    setAllUsers([])
+    setAllUsers([]);
     toast.success("Signed out!");
     router.push("/login");
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, users, allUsers, loading, fetchAllUsers, signIn, signUp, updateUserStatus, deleteUser, refreshUserPage, searchUsers, logout }}
+      value={{
+        user,
+        users,
+        allUsers,
+        loading,
+        signIn,
+        signUp,
+        generateSignupToken,
+        updateUserStatus,
+        deleteUser,
+        refreshUserPage,
+        searchUsers,
+        logout,
+        fetchAllUsers,
+      }}
     >
       {children}
     </AuthContext.Provider>

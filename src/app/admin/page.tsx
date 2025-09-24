@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/auth';
@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo, School2, Clipboard } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo, School2, Clipboard, Link2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
@@ -22,7 +22,7 @@ import ClassManagement from '@/components/pages/classmanagement';
 import Communications from '@/components/pages/communications';
 
 export default function AdminDashboard() {
-  const { signUp, user, allUsers, fetchAllUsers } = useAuth();
+  const { signUp, generateSignupToken, user, allUsers, fetchAllUsers } = useAuth();
   const [formData, setFormData] = useState({
     full_name: '',
     email: '',
@@ -32,38 +32,44 @@ export default function AdminDashboard() {
     class_id: '',
     password: ''
   });
+  const [signupLinkData, setSignupLinkData] = useState({
+    traineeType: '',
+    role: '',
+    class_id: ''
+  });
+  const [generatedLink, setGeneratedLink] = useState('');
   const [activeTab, setActiveTab] = useState('enrollment');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [moduleCounts, setModuleCounts] = useState<{ [key: string]: number }>({});
-  const [classes, setClasses] = useState<{ id: number; class_id: string }[]>([])
-  const [newClassData, setNewClassData] = useState({class_id: ''})
+  const [classes, setClasses] = useState<{ id: number; class_id: string }[]>([]);
+  const [newClassData, setNewClassData] = useState({ class_id: '' });
   const [isLoadingModules, setIsLoadingModules] = useState(true);
-  const [loadingCreate, setLoadingCreate] = useState(false)
+  const [loadingCreate, setLoadingCreate] = useState(false);
   const router = useRouter();
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   const traineeRoles = [
-    { value: 'admin', label: 'Admin'},
-    { value: 'new_trainee', label: 'New Trainee'},
-    { value: 'existing_trainee', label: 'Existing Employee'},
-    { value: "smt", label: "SMT"},
-    { value: "ceo", label: "CEO"},
+    { value: 'admin', label: 'Admin' },
+    { value: 'new_trainee', label: 'New Trainee' },
+    { value: 'existing_trainee', label: 'Existing Employee' },
+    { value: 'smt', label: 'SMT' },
+    { value: 'ceo', label: 'CEO' },
   ];
 
   const traineeTypes = [
     { value: 'loan_officer', label: 'Loan Officer' },
-    { value: 'collection_officer', label: 'Collection Officer'},
+    { value: 'collection_officer', label: 'Collection Officer' },
     { value: 'team_leader', label: 'Team Leader' },
     { value: 'quality_assurance', label: 'Quality Assurance' },
-    { value: 'bdo', label: 'BDO'},
+    { value: 'bdo', label: 'BDO' },
     { value: 'operations', label: 'Operations' },
-    { value: 'finance', label: 'Finance'},
-    { value: 'call_center', label: 'Call Center'},
-    { value: 'regional_manager', label: 'Regional Manager'},
-    { value: 'compliance', label: 'Compliance'},
-    { value: 'surge', label: 'Surge'},
-    { value: 'hr', label: 'Human Resource'},
-  ]
+    { value: 'finance', label: 'Finance' },
+    { value: 'call_center', label: 'Call Center' },
+    { value: 'regional_manager', label: 'Regional Manager' },
+    { value: 'compliance', label: 'Compliance' },
+    { value: 'surge', label: 'Surge' },
+    { value: 'hr', label: 'Human Resource' },
+  ];
 
   const trainees = allUsers;
 
@@ -91,7 +97,6 @@ export default function AdminDashboard() {
           }
 
           const data = await response.json();
-          // console.log(`Fetched modules for ${type.value}:`, data);
           counts[type.value] = Array.isArray(data) ? data.length : 0;
         }
         setModuleCounts(counts);
@@ -112,23 +117,23 @@ export default function AdminDashboard() {
     if (user && (user.role === 'admin' || user.role === 'super_admin')) {
       handleFetchClasses();
     }
-  }, [user])
+  }, [user]);
 
   const handleFetchClasses = async () => {
-    const token = localStorage.getItem('access_token')
+    const token = localStorage.getItem('access_token');
     try {
       const response = await fetch(`${api}/classes/`, {
-      headers: {
-        "Content-type": "application/json",
-        "Authorization": `Bearer ${token}`
-      }
-    })
-    const data = await response.json()
-    setClasses(data)
+        headers: {
+          "Content-type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      const data = await response.json();
+      setClasses(data);
     } catch (error) {
-        console.error('Error', error)
+      console.error('Error', error);
     }
-  }
+  };
 
   useEffect(() => {
     if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
@@ -150,7 +155,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    setLoadingCreate(true)
+    setLoadingCreate(true);
     setIsSubmitting(true);
     try {
       await signUp(
@@ -163,6 +168,7 @@ export default function AdminDashboard() {
         formData.role as 'new_trainee' | 'existing_trainee' | 'smt' | 'ceo' | 'admin' | 'super_admin'
       );
       setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', role: '', password: '' });
+      toast.success("Trainee account created successfully!");
     } catch (error: any) {
       console.error('HandleSubmit error:', error.message);
       if (error.message.includes('Email already registered')) {
@@ -171,7 +177,30 @@ export default function AdminDashboard() {
         toast.error(error.message || "An unexpected error occurred.");
       }
     } finally {
-      setLoadingCreate(false)
+      setLoadingCreate(false);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGenerateSignupLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!signupLinkData.traineeType || !signupLinkData.role || !signupLinkData.class_id) {
+      toast.error("Please fill in all required fields for the signup link.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const signupLink = await generateSignupToken(
+        signupLinkData.traineeType,
+        signupLinkData.role,
+        signupLinkData.class_id
+      );
+      setGeneratedLink(signupLink);
+    } catch (error: any) {
+      console.error('Error generating signup link:', error);
+      // Error toast is handled in generateSignupToken
+    } finally {
       setIsSubmitting(false);
     }
   };
@@ -190,15 +219,14 @@ export default function AdminDashboard() {
     finance: { bg: 'bg-yellow-100', text: 'text-yellow-600', Icon: Banknote },
     call_center: { bg: 'bg-red-100', text: 'text-red-600', Icon: MessageSquare },
     regional_manager: { bg: 'bg-orange-100', text: 'text-orange-600', Icon: GraduationCap },
-    surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween},
-    hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard},
-    compliance: { bg: 'bg-black-100', text: 'text-black-800', Icon: ListTodo},  
+    surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween },
+    hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard },
+    compliance: { bg: 'bg-black-100', text: 'text-black-800', Icon: ListTodo },
   };
 
   return (
     <div className="w-full bg-gray-200/80 dark:bg-gray-900 p-4 sm:p-6">
       <div className="space-y-6">
-        
         <div className="flex items-center space-x-3 mb-8">
           <Users className="w-8 h-8 text-blue-600" />
           <div>
@@ -323,217 +351,298 @@ export default function AdminDashboard() {
             </div>
 
             <div className='grid grid-cols-1 md:grid-cols-2 gap-3'>
-            {loadingCreate ? (
-              <div className="min-h-screen flex items-center justify-center bg-white">
-                <Loading />
-              </div>
-            ) : (
-              <Card className='bg-cyan-50 mb-4 md:mb-6'>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <UserPlus className="w-5 h-5" />
-                  <span>Enroll New Trainee</span>
-                </CardTitle>
-                <CardDescription>
-                  Create a new trainee account and assign their learning path
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Full Name *</Label>
-                      <Input
-                        id="name"
-                        type="text"
-                        placeholder="Enter trainee's full name"
-                        value={formData.full_name}
-                        onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-                        required
-                      />
+              {loadingCreate ? (
+                <div className="min-h-screen flex items-center justify-center bg-white">
+                  <Loading />
+                </div>
+              ) : (
+                <Card className='bg-cyan-50 mb-4 md:mb-6'>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <UserPlus className="w-5 h-5" />
+                      <span>Enroll New Trainee</span>
+                    </CardTitle>
+                    <CardDescription>
+                      Create a new trainee account and assign their learning path
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="name">Full Name *</Label>
+                          <Input
+                            id="name"
+                            type="text"
+                            placeholder="Enter trainee's full name"
+                            value={formData.full_name}
+                            onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="email">Email Address *</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            placeholder="Enter email address"
+                            value={formData.email}
+                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="phone">Phone *</Label>
+                          <Input
+                            id="phone"
+                            type="tel"
+                            placeholder="Enter Phone Number"
+                            value={formData.phone}
+                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="password">Password *</Label>
+                          <Input
+                            id="password"
+                            type="password"
+                            placeholder="Set trainees password"
+                            value={formData.password}
+                            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="role">Role *</Label>
+                          <Select
+                            value={formData.role}
+                            onValueChange={(value) => setFormData({ ...formData, role: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {traineeRoles.map((r) => (
+                                <SelectItem key={r.value} value={r.value}>
+                                  {r.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="traineeType">Department *</Label>
+                          <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select trainee department" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {traineeTypes.map((type) => (
+                                <SelectItem key={type.value} value={type.value}>
+                                  {type.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="class_id">Assign Class *</Label>
+                          <Select
+                            value={formData.class_id}
+                            onValueChange={(value) => setFormData({ ...formData, class_id: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select class" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {classes.map((cls) => (
+                                <SelectItem key={cls.id} value={String(cls.id)}>
+                                  {cls.class_id}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                        <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Training Path Assignment</h4>
+                        <p className="text-sm text-blue-700 dark:text-blue-300 mb-2">
+                          All trainees will automatically be enrolled in:
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Badge variant="outline">On-Boarding Module</Badge>
+                          <Badge variant="outline">SOP</Badge>
+                          <Badge variant="outline">Department-Specific Training</Badge>
+                        </div>
+                      </div>
+                      <Button type="submit" disabled={isSubmitting} className="w-full">
+                        {isSubmitting ? "Creating Account..." : "Create Trainee Account"}
+                      </Button>
+                    </form>
+                  </CardContent>
+                </Card>
+              )}
+
+               <Card className='bg-green-50 mb-4 md:mb-6'>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <Link2 className="w-5 h-5" />
+                    <span>Generate Signup Link</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Create a time-limited link for users to sign up with pre-filled roles and departments.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleGenerateSignupLink} className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="signup_role">Role *</Label>
+                        <Select
+                          value={signupLinkData.role}
+                          onValueChange={(value) => setSignupLinkData({ ...signupLinkData, role: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select role" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {traineeRoles.map((r) => (
+                              <SelectItem key={r.value} value={r.value}>
+                                {r.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup_traineeType">Department *</Label>
+                        <Select
+                          value={signupLinkData.traineeType}
+                          onValueChange={(value) => setSignupLinkData({ ...signupLinkData, traineeType: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select department" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {traineeTypes.map((type) => (
+                              <SelectItem key={type.value} value={type.value}>
+                                {type.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup_class_id">Assign Class *</Label>
+                        <Select
+                          value={signupLinkData.class_id}
+                          onValueChange={(value) => setSignupLinkData({ ...signupLinkData, class_id: value })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select class" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {classes.map((cls) => (
+                              <SelectItem key={cls.id} value={String(cls.id)}>
+                                {cls.class_id}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">Email Address *</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="Enter email address"
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Phone *</Label>
-                      <Input
-                        id="phone"
-                        type="tel"
-                        placeholder="Enter Phone Number"
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="password">Password *</Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        placeholder="Set trainees password"
-                        value={formData.password}
-                        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                        required
-                      />
-                    </div>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                      {isSubmitting ? "Generating Link..." : "Generate Signup Link"}
+                    </Button>
+                    {generatedLink && (
+                      <div className="mt-4 p-4 bg-gray-100 rounded-lg">
+                        <p className="text-sm text-gray-700">Generated Signup Link (valid for 24 hours):</p>
+                        <div className="flex items-center space-x-2">
+                          <Input value={generatedLink} readOnly className="bg-white" />
+                          <Button
+                            type='button'
+                            variant="outline"
+                            onClick={(e) => {
+                              e.preventDefault()
+                              e.stopPropagation()
+                              navigator.clipboard.writeText(generatedLink);
+                              toast.success("Link copied to clipboard!");
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </form>
+                </CardContent>
+              </Card>
 
-                    <div className=''>
-                    <div className="space-y-2">
-                    <Label htmlFor="role">Role *</Label>
-                    <Select
-                      value={formData.role}
-                      onValueChange={(value) => setFormData({ ...formData, role: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {traineeRoles.map((r) => (
-                          <SelectItem key={r.value} value={r.value}>
-                            {r.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="traineeType">Department *</Label>
-                    <Select value={formData.traineeType} onValueChange={(value) => setFormData({ ...formData, traineeType: value })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select trainee department" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {traineeTypes.map((type) => (
-                          <SelectItem key={type.value} value={type.value}>
-                            {type.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="class_id">Assign Class *</Label>
-                    <Select
-                      value={formData.class_id}
-                      onValueChange={(value) => setFormData({ ...formData, class_id: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select class" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {classes.map((cls) => (
-                          <SelectItem key={cls.id} value={String(cls.id)}>
-                            {cls.class_id}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  </div>
-
-                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                    <h4 className="font-medium text-blue-900 dark:text-blue-100 mb-2">Training Path Assignment</h4>
-                    <p className="text-sm text-blue-700 dark:text-blue-300 mb-2">
-                      All trainees will automatically be enrolled in:
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline">On-Boarding Module</Badge>
-                      <Badge variant="outline">SOP</Badge>
-                      <Badge variant="outline">Department-Specific Training</Badge>
-                    </div>
-                  </div>
-
-                  <Button type="submit" disabled={isSubmitting} className="w-full">
-                    {isSubmitting ? "Creating Account..." : "Create Trainee Account"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-            )}
-
-             <Card className='bg-purple-50 mb-4 md:mb-6'>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <School className="w-5 h-5" />
-                  <span>Create New Class</span>
-                </CardTitle>
-                <CardDescription>
-                  Define a new training class for organizing enrolled trainees.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!newClassData.class_id.trim()) {
-                      toast.error("Class ID is required.");
-                      return;
-                    }
-
-                    const token = localStorage.getItem('access_token');
-                    if (!token) {
-                      toast.error("You're not authenticated.");
-                      return;
-                    }
-
-                    try {
-                      const response = await fetch(`${api}/classes/`, {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          Authorization: `Bearer ${token}`,
-                        },
-                        body: JSON.stringify({ class_id: newClassData.class_id.trim(), status: 'active' }),
-                      });
-
-                      if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.detail || "Failed to create class.");
+              <Card className='bg-purple-50 mb-4 md:mb-6'>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <School className="w-5 h-5" />
+                    <span>Create New Class</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Define a new training class for organizing enrolled trainees.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!newClassData.class_id.trim()) {
+                        toast.error("Class ID is required.");
+                        return;
                       }
-
-                      toast.success("Class created successfully!");
-                      setNewClassData({ class_id: ''});
-                      handleFetchClasses()                      
-                    } catch (err: any) {
-                      console.error(err);
-                      toast.error(err.message || "An error occurred.");
-                    }
-                  }}
-                  className="space-y-4"
-                >
-                  <div className="space-y-2">
-                    <Label htmlFor="class_id">Class Name *</Label>
-                    <Input
-                      id="class_id"
-                      type="text"
-                      placeholder="e.g., 2025A, 2025-01"
-                      value={newClassData.class_id}
-                      onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
-                      required
-                    />
-                  </div>
-
-                  <Button type="submit" className="w-full" disabled={isSubmitting}>
-                    {isSubmitting ? "Creating Class..." : "Create Class"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-            </div>
-                      
-
+                      const token = localStorage.getItem('access_token');
+                      if (!token) {
+                        toast.error("You're not authenticated.");
+                        return;
+                      }
+                      try {
+                        const response = await fetch(`${api}/classes/`, {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                          },
+                          body: JSON.stringify({ class_id: newClassData.class_id.trim(), status: 'active' }),
+                        });
+                        if (!response.ok) {
+                          const error = await response.json();
+                          throw new Error(error.detail || "Failed to create class.");
+                        }
+                        toast.success("Class created successfully!");
+                        setNewClassData({ class_id: '' });
+                        handleFetchClasses();
+                      } catch (err: any) {
+                        console.error(err);
+                        toast.error(err.message || "An error occurred.");
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div className="space-y-2">
+                      <Label htmlFor="class_id">Class Name *</Label>
+                      <Input
+                        id="class_id"
+                        type="text"
+                        placeholder="e.g., 2025A, 2025-01"
+                        value={newClassData.class_id}
+                        onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                      {isSubmitting ? "Creating Class..." : "Create Class"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+              </div>
             <Card className='bg-gray-100'>
               <CardHeader>
                 <CardTitle>Learning Paths Overview</CardTitle>
@@ -561,21 +670,18 @@ export default function AdminDashboard() {
             </Card>
           </div>
         )}
-     
         {activeTab === 'users' && <UserManagement />}
         {activeTab === 'content' && <ContentManagement />}
         {activeTab === 'exams' && <ExamManagement />}
         {activeTab === 'classes' && <ClassManagement />}
         {activeTab === 'communications' && <Communications />}
-      </div> 
+      </div>
     </div>
   );
 }
 
 function LearningPathSkeleton() {
   return (
-    <>
-      <Skeleton width={10} height={15} borderRadius={10} />
-    </>
+    <Skeleton width={10} height={15} borderRadius={10} />
   );
 }
