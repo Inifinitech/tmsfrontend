@@ -495,7 +495,7 @@ export default function AdminDashboard() {
                           'Content-Type': 'application/json',
                           Authorization: `Bearer ${token}`,
                         },
-                        body: JSON.stringify({ class_id: newClassData.class_id.trim() }),
+                        body: JSON.stringify({ class_id: newClassData.class_id.trim(), status: 'active' }),
                       });
 
                       if (!response.ok) {
