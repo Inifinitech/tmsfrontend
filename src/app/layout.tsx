@@ -8,7 +8,7 @@ import SplashWrapper from "@/components/splashwrapper";
 
 export const metadata: Metadata = {
   title: "Newark TMS",
-  description: "Newark Frontiers Knowledge Based Systme",
+  description: "Newark Frontiers Knowledge Based System",
   icons: {
     icon: "/newark-svg.png",
   },
