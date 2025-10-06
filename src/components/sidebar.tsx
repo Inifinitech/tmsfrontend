@@ -14,6 +14,9 @@ import {
   Settings,
   GraduationCap,
   NotebookPen,
+  FileText,
+  BookOpen,
+  ScrollText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -28,10 +31,10 @@ interface SidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   className?: string;
-  announcements: Announcement[];
+  announcements: Announcement[]; 
   unreadCount: number;
   onNotificationClick: () => void;
-  setActiveComponent: React.Dispatch<React.SetStateAction<"lesson" | "exam" | "results">>;
+  setActiveComponent: React.Dispatch<React.SetStateAction<"lesson" | "exam" | "results" | "policy">>;
 }
 
 export default function Sidebar({ isOpen, onToggle, className, setActiveComponent, announcements, unreadCount, onNotificationClick }: SidebarProps) {
@@ -42,11 +45,14 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
     exams,
     setCurrentExam,
     submittedExams,
+    policies,
+    setCurrentPolicy
   } = useLMS();
   const { user, logout } = useAuth();
   const router = useRouter();
 
   const [hasReleasedResults, setHasReleasedResults] = useState(false);
+  const [contentView, setContentView] = useState<'lessons' | 'policies'>('lessons'); // Track user preference
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
 
   useEffect(() => {
@@ -161,6 +167,37 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
             </Button>
           </div>
 
+          {/* Content Toggle */}
+          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <div className="flex justify-between items-center mb-3">
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                Content View
+              </h3>
+              <div className="flex space-x-1 bg-gray-200 dark:bg-gray-700 p-1 rounded-md">
+                <button
+                  onClick={() => setContentView('lessons')}
+                  className={`px-2 py-1 text-xs rounded-sm transition-colors ${
+                    contentView === 'lessons'
+                      ? 'bg-white text-gray-900 dark:bg-gray-600 dark:text-white'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                  }`}
+                >
+                  Lessons
+                </button>
+                <button
+                  onClick={() => setContentView('policies')}
+                  className={`px-2 py-1 text-xs rounded-sm transition-colors ${
+                    contentView === 'policies'
+                      ? 'bg-white text-gray-900 dark:bg-gray-600 dark:text-white'
+                      : 'text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                  }`}
+                >
+                  Policies
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="p-4 border-b border-gray-200 dark:border-gray-700">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
@@ -193,6 +230,7 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
 
           <ScrollArea className="flex-1 px-4 py-4 overflow-y-auto">
             <div className="space-y-6">
+
               {(userExams.length > 0 || user.role === "new_trainee") && (
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
@@ -234,7 +272,8 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
                 </div>
               )}
 
-              {user.role !== "new_trainee" && (
+              {/* Conditionally render lessons or policies based on user preference */}
+              {user.role !== "new_trainee" && contentView === 'lessons' && (
                 <div className="space-y-6">
                   {modules.length === 0 ? (
                     <>
@@ -315,9 +354,51 @@ export default function Sidebar({ isOpen, onToggle, className, setActiveComponen
                 </div>
               )}
 
+              {/* Conditionally render policies based on user preference */}
+              {contentView === 'policies' && (
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
+                    Department Policies
+                  </h3>
+                  <div className="space-y-1">
+                    {policies && policies.length > 0 ? (
+                      policies.map((policy) => (
+                        <button
+                          key={policy.id}
+                          onClick={() => {
+                            setCurrentPolicy && setCurrentPolicy(policy);
+                            setActiveComponent("policy");
+                            onToggle(); // Close sidebar on mobile
+                          }}
+                          className="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center">
+                              <FileText className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate text-gray-900 dark:text-white">
+                                {policy.title}
+                              </p>
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {policy.department === 'all' ? 'Company Wide' : policy.department}
+                              </p>
+                            </div>
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-sm text-gray-500 dark:text-gray-400 px-3 py-2">
+                        No policies assigned to your department.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {/* Results Navigation Item */}
               {(user.role === "trainee" || user.role === "new_trainee") &&
-                hasReleasedResults && (
+                hasReleasedResults && contentView === 'lessons' && (
                   <div className="space-y-3">
                     <h3 className="text-sm font-semibold text-gray-900 dark:text-white">
                       Results

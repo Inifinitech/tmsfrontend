@@ -58,6 +58,16 @@ export interface Announcement {
   created_by: string;
 }
 
+export interface Policy {
+  id: string;
+  title: string;
+  department: string; // 'all' for company-wide policies, specific department name otherwise
+  content: string;
+  created_at: string;
+  updated_at: string;
+  order: number;
+}
+
 interface Question {
   id: string;
   question: string;

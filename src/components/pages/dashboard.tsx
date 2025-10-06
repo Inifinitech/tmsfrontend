@@ -6,6 +6,7 @@ import Sidebar from '@/components/sidebar';
 import LessonViewer from './lessonviewer';
 import { ExamViewer } from '../examviewer';
 import { ResultsViewer } from '../resultsviewer';
+import PolicyViewer from './policyviewer';
 import NotificationPanel from './notificationpanel';
 import { Button } from '@/components/ui/button';
 import { Menu, Bell } from 'lucide-react';
@@ -20,7 +21,7 @@ export default function Dashboard() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [activeComponent, setActiveComponent] = useState<"lesson" | "exam" | "results">("lesson");
+  const [activeComponent, setActiveComponent] = useState<"lesson" | "exam" | "results" | "policy">("lesson");
   const { currentExam } = useLMS();
   const { user } = useAuth();
   const router = useRouter()
@@ -199,6 +200,7 @@ export default function Dashboard() {
             {activeComponent === "lesson" && <LessonViewer />}
             {activeComponent === "exam" && currentExam && <ExamViewer />}
             {activeComponent === "results" && <ResultsViewer />}
+            {activeComponent === "policy" && <PolicyViewer />}
           </>
         )}
 

@@ -11,19 +11,108 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import Loading from './loadingcomponents';
 import toast from 'react-hot-toast';
-import { Upload, Edit, BookOpen, Mic } from 'lucide-react';
+import { Upload, Edit, BookOpen, Mic, FileText } from 'lucide-react';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import EditContentForm from './editcontentform';
-import { Lesson, Module } from '@/app/types';
+import { Lesson, Module, Policy } from '@/app/types';
+
+function ExistingMaterialsTabSkeleton() {
+  return (
+    <div className="space-y-4">
+      {[...Array(4)].map((_, idx) => (
+        <div
+          key={idx}
+          className="flex items-center justify-between p-4 border rounded-lg"
+        >
+          <div className="flex items-center space-x-4">
+            <BookOpen className='text-blue-500' width={32} height={32} />
+            <div className="space-y-2">
+              <Skeleton width={192} height={16} />
+              <div className="flex items-center space-x-4">
+                <Skeleton width={80} height={12} />
+                <Skeleton width={4} height={4} borderRadius={9999} />
+                <Skeleton width={128} height={12} />
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Skeleton width={64} height={24} borderRadius={12} />
+            <Skeleton width={32} height={32} borderRadius={6} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExistingLessonsTabSkeleton() {
+  return (
+    <div className="space-y-4">
+      {[...Array(4)].map((_, idx) => (
+        <div
+          key={idx}
+          className="flex items-center justify-between p-4 border rounded-lg"
+        >
+          <div className="flex items-center space-x-4">
+            <BookOpen className='text-blue-500' width={32} height={32} />
+            <div className="space-y-2">
+              <Skeleton width={192} height={16} />
+              <div className="flex items-center space-x-4">
+                <Skeleton width={80} height={12} />
+                <Skeleton width={4} height={4} borderRadius={9999} />
+                <Skeleton width={128} height={12} />
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Skeleton width={64} height={24} borderRadius={12} />
+            <Skeleton width={32} height={32} borderRadius={6} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExistingPoliciesTabSkeleton() {
+  return (
+    <div className="space-y-4">
+      {[...Array(4)].map((_, idx) => (
+        <div
+          key={idx}
+          className="flex items-center justify-between p-4 border rounded-lg"
+        >
+          <div className="flex items-center space-x-4">
+            <FileText className='text-blue-500' width={32} height={32} />
+            <div className="space-y-2">
+              <Skeleton width={192} height={16} />
+              <div className="flex items-center space-x-4">
+                <Skeleton width={80} height={12} />
+                <Skeleton width={4} height={4} borderRadius={9999} />
+                <Skeleton width={128} height={12} />
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2">
+            <Skeleton width={64} height={24} borderRadius={12} />
+            <Skeleton width={32} height={32} borderRadius={6} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function ContentManagement() {
   const { user } = useAuth();
   const [activeSubTab, setActiveSubTab] = useState('materials');
   const [existingMaterials, setExistingMaterials] = useState<Module[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]);
   const [loadingMaterials, setLoadingMaterials] = useState(false)
   const [loadingLessons, setLoadingLessons] = useState(false)
+  const [loadingPolicies, setLoadingPolicies] = useState(false)
   const [loadingCreate, setLoadingCreate] = useState(false)
   const [uploadForm, setUploadForm] = useState({
     title: '',
@@ -38,7 +127,13 @@ export default function ContentManagement() {
     estimated_time: '',
     requiredFor: [] as string[],
   });
-  const [editingContent, setEditingContent] = useState<{ type: 'module' | 'lesson'; data: Module | Lesson } | null>(null);
+  const [policyForm, setPolicyForm] = useState({
+    title: '',
+    content: '',
+    department: 'all',
+    order: 0,
+  });
+  const [editingContent, setEditingContent] = useState<{ type: 'module' | 'lesson' | 'policy'; data: Module | Lesson | Policy } | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const roles = ['all', 'loan_officer', 'team_leader', 'quality_assurance', 'bdo', 'collection_officer', 'operations', 'finance', 'call_centre', 'regional_manager', 'surge', 'hr', 'other'];
 
@@ -71,7 +166,31 @@ export default function ContentManagement() {
         setLoadingMaterials(false)
       }
     };
+    
+    const fetchPolicies = async () => {
+      setLoadingPolicies(true);
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+        if (!token) throw new Error('No token found');
+        const response = await fetch(`${api}/policies`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.detail || 'Failed to fetch policies');
+        }
+        const data = await response.json();
+        setPolicies(data);
+      } catch (error) {
+        console.error('Fetch policies error:', error);
+        toast.error('Failed to load policies');
+      } finally {
+        setLoadingPolicies(false);
+      }
+    };
+    
     fetchModules();
+    fetchPolicies();
   }, [user, api]);
 
   useEffect(() => {
@@ -259,7 +378,60 @@ export default function ContentManagement() {
     }
   };
 
-  const handleUpdateContent = (updatedData: Module | Lesson) => {
+  const handleAddPolicy = async () => {
+    if (!policyForm.title || !policyForm.content) {
+      toast.error('Please fill in required fields (title and content).');
+      return;
+    }
+
+    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    if (!token) {
+      toast.error('Authentication required.');
+      return;
+    }
+
+    const newPolicy = {
+      title: policyForm.title,
+      content: policyForm.content,
+      department: policyForm.department,
+      order: policyForm.order,
+    };
+
+    setLoadingCreate(true);
+    try {
+      const response = await fetch(`${api}/policies`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(newPolicy),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || 'Failed to create policy');
+      }
+
+      const createdPolicy = await response.json();
+      setPolicies([...policies, createdPolicy]);
+      toast.success('Policy added successfully.');
+
+      setPolicyForm({
+        title: '',
+        content: '',
+        department: 'all',
+        order: 0,
+      });
+    } catch (error: any) {
+      console.error('Create policy error:', error);
+      toast.error(error.message || 'Failed to create policy');
+    } finally {
+      setLoadingCreate(false);
+    }
+  };
+
+  const handleUpdateContent = (updatedData: Module | Lesson | Policy) => {
     if ('module_id' in updatedData) {
       const updatedLesson = {
         ...updatedData,
@@ -274,7 +446,13 @@ export default function ContentManagement() {
         )
       );
       toast.success('Lesson updated successfully.');
-    } else {
+    } else if ('department' in updatedData) { // This is a Policy
+      const updatedPolicy = {
+        ...updatedData,
+      };
+      setPolicies(policies.map((p) => (p.id === updatedPolicy.id ? updatedPolicy : p)));
+      toast.success('Policy updated successfully.');
+    } else { // This is a Module
       const updatedModule = {
         ...updatedData,
         requiredFor: Array.isArray(updatedData.requiredFor) ? updatedData.requiredFor : ['all'],
@@ -309,6 +487,7 @@ export default function ContentManagement() {
               {[
                 { id: 'materials', label: 'Training Materials', icon: Upload },
                 { id: 'editor', label: 'Content Editor', icon: Edit },
+                { id: 'policies', label: 'Department Policies', icon: FileText },
                 // { id: 'paths', label: 'Learning Paths', icon: Target },
                 // { id: 'schedule', label: 'Assignments', icon: Calendar },
               ].map((tab) => (
@@ -330,12 +509,7 @@ export default function ContentManagement() {
 
           {activeSubTab === 'materials' && (
             <div className="space-y-6">
-              {loadingCreate ? (
-                <div className="min-h-screen flex items-center justify-center bg-white">
-                  <Loading />
-                </div>
-              ) : (
-                <Card className='bg-cyan-50'>
+              <Card className='bg-cyan-50'>
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
                     <Upload className="w-5 h-5" />
@@ -409,12 +583,11 @@ export default function ContentManagement() {
                     </div>
                   </div>
 
-                  <Button onClick={handleUpload} className="w-full">
-                    Upload Training Material
+                  <Button onClick={handleUpload} className="w-full" disabled={loadingCreate}>
+                    {loadingCreate ? 'Uploading...' : 'Upload Training Material'}
                   </Button>
                 </CardContent>
               </Card>
-              )}
               
 
               <Card className='bg-purple-50'>
@@ -549,8 +722,8 @@ export default function ContentManagement() {
                     </div>
                   </div>
 
-                  <Button onClick={handleAddLesson} className="w-full">
-                    Add Lesson
+                  <Button onClick={handleAddLesson} className="w-full" disabled={loadingCreate}>
+                    {loadingCreate ? 'Adding...' : 'Add Lesson'}
                   </Button>
                 </CardContent>
               </Card>
@@ -603,74 +776,122 @@ export default function ContentManagement() {
               </Card>
             </div>
           )}
+
+          {activeSubTab === 'policies' && (
+            <div className="space-y-6">
+              <Card className='bg-cyan-100'>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <FileText className="w-5 h-5" />
+                    <span>Create New Policy</span>
+                  </CardTitle>
+                  <CardDescription>Define a new department policy</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="policy-title">Policy Title *</Label>
+                    <Input
+                      id="policy-title"
+                      value={policyForm.title}
+                      onChange={(e) => setPolicyForm({ ...policyForm, title: e.target.value })}
+                      placeholder="Enter policy title"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="policy-content">Content*</Label>
+                    <Textarea
+                      id="policy-content"
+                      value={policyForm.content}
+                      onChange={(e) => setPolicyForm({ ...policyForm, content: e.target.value })}
+                      placeholder="Enter policy content in Markdown..."
+                      rows={6}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="policy-department">Department *</Label>
+                      <Select
+                        value={policyForm.department}
+                        onValueChange={(value) => setPolicyForm({ ...policyForm, department: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select department" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Departments</SelectItem>
+                          {roles.filter(role => role !== 'all').map((role) => (
+                            <SelectItem key={role} value={role}>
+                              {role.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="policy-order">Order</Label>
+                      <Input
+                        id="policy-order"
+                        type="number"
+                        value={policyForm.order}
+                        onChange={(e) => setPolicyForm({ ...policyForm, order: parseInt(e.target.value) || 0 })}
+                        placeholder="0"
+                      />
+                    </div>
+                  </div>
+
+                  <Button onClick={handleAddPolicy} className="w-full" disabled={loadingCreate}>
+                    {loadingCreate ? 'Adding...' : 'Add Policy'}
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className='bg-purple-50'>
+                <CardHeader>
+                  <CardTitle>Existing Policies</CardTitle>
+                  <CardDescription>Manage department policies</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {loadingPolicies ? (
+                    <ExistingPoliciesTabSkeleton />
+                  ) : policies.length === 0 ? (
+                    <p className="text-gray-500">No policies available.</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {policies.map((policy) => (
+                        <div key={policy.id} className="flex items-center justify-between p-4 border rounded-lg">
+                          <div className="flex items-center space-x-4">
+                            <FileText className="w-8 h-8 text-blue-500" />
+                            <div>
+                              <h4 className="font-medium">{policy.title}</h4>
+                              <div className="flex items-center space-x-4 text-sm text-gray-500">
+                                <span>{policy.department === 'all' ? 'All Departments' : policy.department.replace('_', ' ').replace(/\b\w/g, (l) => l.toUpperCase())}</span>
+                                <span>•</span>
+                                <span>Order: {policy.order}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center space-x-2">
+                            <Badge variant="default">Active</Badge>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingContent({ type: 'policy', data: policy })}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </>
       )}
     </div>
   );
-}
-
-function ExistingMaterialsTabSkeleton() {
-  return (
-      <CardContent>
-        <div className="space-y-4">
-          {[...Array(4)].map((_, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between p-2 border rounded-lg"
-            >
-              <div className="flex items-center space-x-4">
-                <BookOpen className='text-blue-500' width={32} height={32} />
-
-                <div className="space-y-2">
-                  <Skeleton width={192} height={16} />
-                  <div className="flex items-center space-x-4">
-                    <Skeleton width={80} height={12} />
-                    <Skeleton width={4} height={4} borderRadius={9999} />
-                    <Skeleton width={128} height={12} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Skeleton width={64} height={24} borderRadius={12} />
-                <Skeleton width={32} height={32} borderRadius={6} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-  )
-}
-
-function ExistingLessonsTabSkeleton() {
-  return (
-      <CardContent>
-        <div className="space-y-4">
-          {[...Array(4)].map((_, idx) => (
-            <div
-              key={idx}
-              className="flex items-center justify-between p-2 border rounded-lg"
-            >
-              <div className="flex items-center space-x-4">
-                <BookOpen className='text-blue-500' width={32} height={32} />
-
-                <div className="space-y-2">
-                  <Skeleton width={192} height={16} />
-                  <div className="flex items-center space-x-4">
-                    <Skeleton width={80} height={12} />
-                    <Skeleton width={4} height={4} borderRadius={9999} />
-                    <Skeleton width={128} height={12} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Skeleton width={64} height={24} borderRadius={12} />
-                <Skeleton width={32} height={32} borderRadius={6} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-  )
 }

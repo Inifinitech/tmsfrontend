@@ -392,6 +392,16 @@ interface Exam {
   assign_to: string[];
 }
 
+interface Policy {
+  id: string;
+  title: string;
+  department: string; // 'all' for company-wide policies, specific department name otherwise
+  content: string;
+  created_at: string;
+  updated_at: string;
+  order: number;
+}
+
 interface SubmissionResponse {
   id: string;
   exam_id: string;
@@ -426,6 +436,10 @@ interface LMSContextType {
   markExamSubmitted: (examId: string, submission: SubmissionResponse) => void;
   submissions: SubmissionResponse[];
   setSubmissions: React.Dispatch<React.SetStateAction<SubmissionResponse[]>>;
+  policies: Policy[];
+  setPolicies: React.Dispatch<React.SetStateAction<Policy[]>>;
+  currentPolicy: Policy | null;
+  setCurrentPolicy: (policy: Policy | null) => void;
 }
 
 const LMSContext = createContext<LMSContextType | undefined>(undefined);
@@ -440,6 +454,8 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
   const [currentExam, setCurrentExam] = useState<Exam | null>(null);
   const [submittedExams, setSubmittedExams] = useState<string[]>([]);
   const [submissions, setSubmissions] = useState<SubmissionResponse[]>([]);
+  const [policies, setPolicies] = useState<Policy[]>([]);
+  const [currentPolicy, setCurrentPolicy] = useState<Policy | null>(null);
   const baseWsUrl = 'wss://training.newarkfrontierstech.co.ke/tmsapp';
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
@@ -540,6 +556,28 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
           });
 
         setModules(parsedModules);
+
+        const policyRes = await fetch(`${api}/policies`, {
+          headers: { Authorization: `Bearer ${token}` },
+          redirect: 'follow'
+        });
+        if (policyRes.status === 401) {
+          console.error('Unauthorized: Invalid or expired token');
+          logout();
+          toast.error('Session expired. Redirecting to login...');
+          router.push('/login');
+          return;
+        }
+        if (!policyRes.ok) throw new Error((await policyRes.json()).detail || 'Failed to fetch policies');
+        const policyData = await policyRes.json();
+
+        const filteredPolicies = policyData.filter((policy: any) =>
+          user.role === 'admin' || user.role === 'super_admin' || user.role === 'smt' || user.role === 'ceo'
+            ? true
+            : policy.department === 'all' || policy.department === traineeType
+        ).sort((a: any, b: any) => a.order - b.order);
+
+        setPolicies(filteredPolicies);
 
         if (['trainee', 'new_trainee', 'existing_trainee'].includes(user.role)) {
           try {
@@ -743,7 +781,11 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
         submittedExams,
         markExamSubmitted,
         submissions,
-        setSubmissions
+        setSubmissions,
+        policies,
+        setPolicies,
+        currentPolicy,
+        setCurrentPolicy
       }}
     >
       {children}
