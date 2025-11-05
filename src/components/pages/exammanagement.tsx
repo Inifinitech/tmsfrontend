@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import Loading from './loadingcomponents';
-import { Plus, FileText, Users, CheckCircle, GraduationCap, Copy, Edit, Download } from 'lucide-react';
+import { Plus, FileText, Users, CheckCircle, GraduationCap, Copy, Edit, Download, Trash2 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
@@ -113,7 +113,7 @@ interface Tab {
 }
 
 export default function ExamManagement() {
-  const { user } = useAuth();
+  const { user, verifyPassword } = useAuth();
   const [examForm, setExamForm] = useState<ExamForm>({
     title: '',
     duration: '',
@@ -154,6 +154,9 @@ export default function ExamManagement() {
   const [traineeAverages, setTraineeAverages] = useState<TraineeAverage[]>([]);
   const [showTraineeAverages, setShowTraineeAverages] = useState(false);
   const [canReleaseResults, setCanReleaseResults] = useState(false)
+  const [deleteSubmissionId, setDeleteSubmissionId] = useState<string | null>(null);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -1016,6 +1019,44 @@ export default function ExamManagement() {
     }
   };
 
+  const handleDeleteSubmission = async () => {
+    if (!deleteSubmissionId || !deletePassword) return;
+
+    setIsDeleting(true);
+    try {
+      const isPasswordValid = await verifyPassword(deletePassword);
+      if (!isPasswordValid) {
+        toast.error('Invalid password');
+        return;
+      }
+
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${api}/submissions/${deleteSubmissionId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete submission');
+      }
+
+      toast.success('Submission deleted successfully');
+      setDeleteSubmissionId(null);
+      setDeletePassword('');
+      
+      if (selectedExamId) {
+        handleFetchSubmissions(selectedExamId);
+      }
+    } catch (error) {
+      console.error('Error deleting submission:', error);
+      toast.error('Failed to delete submission');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -1423,18 +1464,38 @@ export default function ExamManagement() {
                             </div>
                             <p className="text-sm text-gray-600 mb-1">{submission.exam_title}</p>
                             <div className="flex items-center space-x-4 text-sm text-gray-500">
-                              <span>Submitted: {new Date(submission.submitted_at).toLocaleString()}</span>
+                              <span>Submitted: {new Date(submission.submitted_at).toLocaleString('en-US', { 
+                                timeZone: 'Africa/Nairobi',
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}</span>
                               <span>Score: {submission.score ?? 'Pending'}</span>
                             </div>
                           </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setGradingSubmission(submission)}
-                            disabled={loading}
-                          >
-                            Mark
-                          </Button>
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setGradingSubmission(submission)}
+                              disabled={loading}
+                            >
+                              Mark
+                            </Button>
+                            {user?.role === 'super_admin' && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setDeleteSubmissionId(submission.id)}
+                                disabled={loading}
+                                className="text-red-600 hover:text-red-700"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -1739,6 +1800,52 @@ export default function ExamManagement() {
               </Button>
               <Button onClick={() => handleGradeSubmission(gradingSubmission)}>
                 Save Grades
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {deleteSubmissionId && (
+        <Dialog open={!!deleteSubmissionId} onOpenChange={() => {
+          setDeleteSubmissionId(null);
+          setDeletePassword('');
+        }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Submission</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <p className="text-sm text-gray-600">
+                This action cannot be undone. Please enter your password to confirm deletion.
+              </p>
+              <div className="space-y-2">
+                <Label htmlFor="deletePassword">Password</Label>
+                <Input
+                  id="deletePassword"
+                  type="password"
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  placeholder="Enter your password"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  setDeleteSubmissionId(null);
+                  setDeletePassword('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                variant="destructive"
+                onClick={handleDeleteSubmission}
+                disabled={isDeleting || !deletePassword}
+              >
+                {isDeleting ? 'Deleting...' : 'Delete'}
               </Button>
             </DialogFooter>
           </DialogContent>

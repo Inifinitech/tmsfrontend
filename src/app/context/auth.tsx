@@ -48,6 +48,7 @@ interface AuthContextType {
     class_id?: string
   ) => Promise<string>;
   updateUserStatus: (userId: string, status: "active" | "disabled") => Promise<boolean>;
+  verifyPassword: (password: string) => Promise<boolean>;
   deleteUser: (userId: string) => Promise<boolean>;
   refreshUserPage: (page: number, pageSize: number) => Promise<PaginatedUsers>;
   searchUsers: (query: string) => Promise<User[]>;
@@ -428,6 +429,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push("/login");
   };
 
+  const verifyPassword = async (password: string): Promise<boolean> => {
+    if (!user) return false;
+    try {
+      const response = await fetch(`${api}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, password }),
+      });
+      return response.ok;
+    } catch (error) {
+      return false;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -439,6 +454,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signUp,
         generateSignupToken,
         updateUserStatus,
+        verifyPassword,
         deleteUser,
         refreshUserPage,
         searchUsers,
