@@ -157,6 +157,7 @@ export default function ExamManagement() {
   const [deleteSubmissionId, setDeleteSubmissionId] = useState<string | null>(null);
   const [deletePassword, setDeletePassword] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const wsRef = useRef<WebSocket | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
   const isClassesFetched = useRef(false);
@@ -1437,14 +1438,26 @@ export default function ExamManagement() {
                     <p className="text-gray-600">No submissions available for this exam.</p>
                   ) : (
                     <>
-                    <div className="flex justify-end mb-4">
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center">
+                        <Input
+                          placeholder="Search trainee names..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="w-80"
+                        />
                         {canReleaseResults && user?.is_admin && (
                           <Button onClick={handleReleaseResults} disabled={loading}>
                             Release Results
                           </Button>
                         )}
                       </div>
-                    {submissions.map((submission) => (
+                    </div>
+                    {submissions
+                      .filter(submission => 
+                        submission.trainee_name.toLowerCase().includes(searchTerm.toLowerCase())
+                      )
+                      .map((submission) => (
                       <div key={submission.id} className="border rounded-lg p-4">
                         <div className="flex items-center justify-between mb-4">
                           <div className="flex-1">
