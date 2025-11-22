@@ -72,8 +72,8 @@ export default function ClassRatingsModal({ isOpen, onClose, classId, className 
     ));
   };
 
-  const getAverageRating = () => {
-    if (ratings.length === 0) return 0;
+  const getAverageRating = (): string => {
+    if (ratings.length === 0) return "0.0";
     const sum = ratings.reduce((acc, rating) => acc + rating.rating, 0);
     return (sum / ratings.length).toFixed(1);
   };
