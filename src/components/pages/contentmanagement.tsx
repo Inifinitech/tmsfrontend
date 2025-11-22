@@ -172,7 +172,7 @@ export default function ContentManagement() {
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (!token) throw new Error('No token found');
-        const response = await fetch(`${api}/policies`, {
+        const response = await fetch(`${api}/policies/`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) {
@@ -399,7 +399,7 @@ export default function ContentManagement() {
 
     setLoadingCreate(true);
     try {
-      const response = await fetch(`${api}/policies`, {
+      const response = await fetch(`${api}/policies/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

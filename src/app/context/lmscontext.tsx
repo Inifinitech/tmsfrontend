@@ -557,7 +557,7 @@ export function LMSProvider({ children }: { children: React.ReactNode }) {
 
         setModules(parsedModules);
 
-        const policyRes = await fetch(`${api}/policies`, {
+        const policyRes = await fetch(`${api}/policies/`, {
           headers: { Authorization: `Bearer ${token}` },
           redirect: 'follow'
         });

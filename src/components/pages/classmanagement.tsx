@@ -11,13 +11,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw, Download, Eye, ChevronDown, Search } from 'lucide-react';
+import { School, Edit, Trash, Users, Calendar as CalendarIcon, CheckCircle, XCircle, Phone, Clock, ArrowLeft, RefreshCw, Download, Eye, ChevronDown, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
 import { useAuth } from '@/app/context/auth';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import ClassRatingsModal from '@/components/ui/class-ratings-modal';
 import * as XLSX from 'xlsx';
 
 interface Class {
@@ -69,13 +71,15 @@ export default function ClassManagement() {
   const [loadingTrainees, setLoadingTrainees] = useState(false);
   const [loadingViewAttendance, setLoadingViewAttendance] = useState(false);
   const [isSilentUpdate, setIsSilentUpdate] = useState(false);
-  const [actionLoading, setActionLoading] = useState<{ [key: string]: { edit: boolean; viewTrainees: boolean; viewAttendance: boolean } }>({});
+  const [actionLoading, setActionLoading] = useState<{ [key: string]: { edit: boolean; viewTrainees: boolean; viewAttendance: boolean; triggerRating: boolean } }>({});
   const [attendanceLoading, setAttendanceLoading] = useState<{ [traineeId: string]: { present: boolean; absent: boolean; apologies: boolean } }>({});
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [classToDelete, setClassToDelete] = useState<Class | null>(null);
   const [statusFilter, setStatusFilter] = useState<'active' | 'archived' | 'all'>('active');
   const [isExpanded, setIsExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showRatingsModal, setShowRatingsModal] = useState(false);
+  const [selectedRatingsClass, setSelectedRatingsClass] = useState<Class | null>(null);
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   // Function to format date to YYYY-MM-DD in local timezone
@@ -130,7 +134,7 @@ export default function ClassManagement() {
       setActionLoading(
         data.reduce((acc: any, cls: Class) => ({
           ...acc,
-          [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false },
+          [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false, triggerRating: false },
         }), {})
       );
     } catch (error: any) {
@@ -369,6 +373,47 @@ export default function ClassManagement() {
     setIsViewingAttendance(true);
   };
 
+  const handleTriggerRating = async (classId: string) => {
+    setActionLoading((prev) => ({
+      ...prev,
+      [classId]: { ...prev[classId], triggerRating: true },
+    }));
+
+    try {
+      const token = localStorage.getItem('access_token');
+      const response = await fetch(`${api}/ratings/trigger`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          class_id: classId,
+        }),
+      });
+
+      if (response.ok) {
+        toast.success('Rating session triggered for all trainees in this class');
+      } else {
+        const errorData = await response.json();
+        toast.error(errorData.detail || 'Failed to trigger rating session');
+      }
+    } catch (error: any) {
+      console.error('Error triggering rating:', error);
+      toast.error('Failed to trigger rating session');
+    } finally {
+      setActionLoading((prev) => ({
+        ...prev,
+        [classId]: { ...prev[classId], triggerRating: false },
+      }));
+    }
+  };
+
+  const handleViewRatings = (cls: Class) => {
+    setSelectedRatingsClass(cls);
+    setShowRatingsModal(true);
+  };
+
   const handleOpenDeleteModal = (cls: Class) => {
     setClassToDelete(cls);
     setIsDeleteModalOpen(true);
@@ -452,7 +497,7 @@ export default function ClassManagement() {
     setActionLoading(
       classes.reduce((acc, cls) => ({
         ...acc,
-        [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false },
+        [cls.id]: { edit: false, viewTrainees: false, viewAttendance: false, triggerRating: false },
       }), {})
     );
   };
@@ -986,6 +1031,40 @@ export default function ClassManagement() {
                                         <CalendarIcon className="w-4 h-4" />
                                       )}
                                     </Button>
+                                    <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                        <Button
+                                          size="sm"
+                                          variant="outline"
+                                          className="border-gray-300"
+                                          title="Rating options"
+                                        >
+                                          <Star className="w-4 h-4" />
+                                        </Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent>
+                                        <DropdownMenuItem
+                                          onClick={() => handleTriggerRating(cls.id)}
+                                          disabled={actionLoading[cls.id]?.triggerRating}
+                                        >
+                                          {actionLoading[cls.id]?.triggerRating ? (
+                                            <>
+                                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                                              Triggering...
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Star className="w-4 h-4 mr-2" />
+                                              Trigger Rating
+                                            </>
+                                          )}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleViewRatings(cls)}>
+                                          <Eye className="w-4 h-4 mr-2" />
+                                          View Ratings
+                                        </DropdownMenuItem>
+                                      </DropdownMenuContent>
+                                    </DropdownMenu>
                                   </div>
                                 </TableCell>
                               </TableRow>
@@ -1112,6 +1191,13 @@ export default function ClassManagement() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
+          
+          <ClassRatingsModal
+            isOpen={showRatingsModal}
+            onClose={() => setShowRatingsModal(false)}
+            classId={selectedRatingsClass?.id || ''}
+            className={selectedRatingsClass?.class_id || ''}
+          />
         </CardContent>
       </Card>
     </div>

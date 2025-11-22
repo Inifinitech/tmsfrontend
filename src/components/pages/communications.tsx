@@ -47,7 +47,7 @@ export default function Communications() {
   const fetchAnnouncements = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${api}/announcements`, {
+      const res = await fetch(`${api}/announcements/`, {
         headers: {
           Authorization: `Bearer ${token}`
         }
@@ -75,7 +75,7 @@ export default function Communications() {
 
     try {
       setSubmitting(true);
-      const response = await fetch(`${api}/announcements`, {
+      const response = await fetch(`${api}/announcements/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

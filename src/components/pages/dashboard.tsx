@@ -38,7 +38,7 @@ export default function Dashboard() {
 
     const fetchAnnouncements = async () => {
       try {
-        const response = await fetch(`${api}/announcements?render=html`, {
+        const response = await fetch(`${api}/announcements/?render=html`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (!response.ok) throw new Error(`Failed to fetch announcements: ${response.statusText}`);

@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/auth";
 import { LMSProvider } from "./context/lmscontext";
 import SplashWrapper from "@/components/splashwrapper";
+import RatingTriggerWrapper from "@/components/ui/rating-trigger-wrapper";
 
 export const metadata: Metadata = {
   title: "Newark TMS",
@@ -24,8 +25,10 @@ export default function RootLayout({
         <AuthProvider>
           <LMSProvider>
             <SplashWrapper>
-              <Toaster position="top-right" />
-              {children}
+              <RatingTriggerWrapper>
+                <Toaster position="top-right" />
+                {children}
+              </RatingTriggerWrapper>
             </SplashWrapper>
           </LMSProvider>
         </AuthProvider>
