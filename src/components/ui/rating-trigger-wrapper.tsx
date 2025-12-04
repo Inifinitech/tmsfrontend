@@ -19,7 +19,7 @@ export default function RatingTriggerWrapper({ children }: RatingTriggerWrapperP
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   useEffect(() => {
-    if (hasActiveTrigger && triggerClassId && user && user.role === 'trainee') {
+    if (hasActiveTrigger && triggerClassId && user && (user.role === 'new_trainee' || user.role === 'existing_trainee')) {
       checkIfAlreadyRated(triggerClassId);
     }
   }, [hasActiveTrigger, triggerClassId, user]);
