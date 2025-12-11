@@ -42,6 +42,7 @@ export default function Communications() {
     { value: 'finance', label: 'Finance'},
     { value: 'call_center', label: 'Call Center'},
     { value: 'regional_manager', label: 'Regional Manager'},
+    { value: 'it', label: 'IT'},
   ]
 
   const fetchAnnouncements = async () => {

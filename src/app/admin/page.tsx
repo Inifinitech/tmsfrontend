@@ -20,6 +20,7 @@ import ContentManagement from '@/components/pages/contentmanagement';
 import ExamManagement from '@/components/pages/exammanagement';
 import ClassManagement from '@/components/pages/classmanagement';
 import Communications from '@/components/pages/communications';
+import { BRANCHES } from '@/constants/branches';
 
 export default function AdminDashboard() {
   const { signUp, generateSignupToken, user, allUsers, fetchAllUsers } = useAuth();
@@ -28,6 +29,7 @@ export default function AdminDashboard() {
     email: '',
     phone: '',
     traineeType: '',
+    branch: '',
     role: '',
     class_id: '',
     password: ''
@@ -57,8 +59,6 @@ export default function AdminDashboard() {
   ];
 
   const traineeTypes = [
-    { value: 'loan_officer', label: 'Loan Officer' },
-    { value: 'collection_officer', label: 'Collection Officer' },
     { value: 'team_leader', label: 'Team Leader' },
     { value: 'quality_assurance', label: 'Quality Assurance' },
     { value: 'bdo', label: 'BDO' },
@@ -69,6 +69,7 @@ export default function AdminDashboard() {
     { value: 'compliance', label: 'Compliance' },
     { value: 'surge', label: 'Surge' },
     { value: 'hr', label: 'Human Resource' },
+    { value: 'it', label: 'IT' },
   ];
 
   const trainees = allUsers;
@@ -164,10 +165,11 @@ export default function AdminDashboard() {
         formData.password,
         formData.phone,
         formData.traineeType,
+        formData.branch,
         formData.class_id,
         formData.role as 'new_trainee' | 'existing_trainee' | 'smt' | 'ceo' | 'admin' | 'super_admin'
       );
-      setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', role: '', password: '' });
+      setFormData({ full_name: '', email: '', phone: '', class_id: '', traineeType: '', branch: '', role: '', password: '' });
       toast.success("Trainee account created successfully!");
     } catch (error: any) {
       console.error('HandleSubmit error:', error.message);
@@ -222,6 +224,7 @@ export default function AdminDashboard() {
     surge: { bg: 'bg-brown-100', text: 'text-brown-600', Icon: AlignVerticalSpaceBetween },
     hr: { bg: 'bg-gray-200', text: 'text-gray-800', Icon: CircuitBoard },
     compliance: { bg: 'bg-black-100', text: 'text-black-800', Icon: ListTodo },
+    it: { bg: 'bg-slate-100', text: 'text-slate-600', Icon: CircuitBoard },
   };
 
   return (
@@ -441,6 +444,21 @@ export default function AdminDashboard() {
                               {traineeTypes.map((type) => (
                                 <SelectItem key={type.value} value={type.value}>
                                   {type.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="branch">Branch *</Label>
+                          <Select value={formData.branch} onValueChange={(value) => setFormData({ ...formData, branch: value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select branch" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {BRANCHES.map((branch) => (
+                                <SelectItem key={branch.value} value={branch.value}>
+                                  {branch.label}
                                 </SelectItem>
                               ))}
                             </SelectContent>

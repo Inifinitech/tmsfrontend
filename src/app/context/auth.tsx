@@ -12,6 +12,7 @@ interface User {
   role: string;
   phone?: string;
   traineeType?: string;
+  branch?: string;
   class_id?: string;
   class_name?: string;
   enrolledAt?: string;
@@ -39,6 +40,7 @@ interface AuthContextType {
     password: string,
     phone?: string,
     traineeType?: string,
+    branch?: string,
     class_id?: string,
     role?: "new_trainee" | "existing_trainee" | "smt" | "ceo" | "admin" | "super_admin"
   ) => Promise<void>;
@@ -98,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || "trainee",
         phone: userData.phone || "",
         traineeType: userData.trainee_type || "",
+        branch: userData.branch || "",
         class_id: userData.class_id || "",
         class_name: userData.class_name || "",
         enrolledAt: userData.enrolledAt || "",
@@ -147,6 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || "new_trainee",
         phone: userData.phone || "",
         traineeType: userData.trainee_type || "",
+        branch: userData.branch || "",
         class_id: userData.class_id || "",
         class_name: userData.class_name || "",
         enrolledAt: userData.enrolledAt || "",
@@ -194,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || 'trainee',
         phone: userData.phone || '',
         traineeType: userData.trainee_type || '',
+        branch: userData.branch || '',
         class_id: userData.class_id || '',
         class_name: userData.class_name || '',
         enrolledAt: userData.enrolledAt || '',
@@ -241,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role: userData.role || "new_trainee",
         phone: userData.phone || "",
         traineeType: userData.trainee_type || "",
+        branch: userData.branch || "",
         class_id: userData.class_id || "",
         class_name: userData.class_name || "",
         enrolledAt: userData.enrolledAt || "",
@@ -290,12 +296,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     password: string,
     phone?: string,
     traineeType?: string,
+    branch?: string,
     class_id?: string,
     role: "new_trainee" | "existing_trainee" | "smt" | "ceo" | "admin" | "super_admin" = "new_trainee"
   ) => {
     setLoading(true);
     try {
-      const payload = { full_name, email, password, phone, class_id, trainee_type: traineeType, role };
+      const payload = { full_name, email, password, phone, class_id, trainee_type: traineeType, branch, role };
       const response = await fetch(`${api}/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

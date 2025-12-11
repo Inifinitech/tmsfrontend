@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import Loading from "./loadingcomponents";
+import { BRANCHES } from "@/constants/branches";
 import toast from "react-hot-toast";
 import Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
@@ -33,6 +34,7 @@ interface User {
   phone?: string;
   trainee_type?: string;
   traineeType?: string;
+  branch?: string;
   enrolledAt?: string;
   status: "active" | "disabled";
   role: string;
@@ -56,8 +58,10 @@ const traineeTypes = [
   { value: "finance", label: "Finance" },
   { value: "call_center", label: "Call Center" },
   { value: "regional_manager", label: "Regional Manager" },
+  { value: "compliance", label: "Compliance" },
   { value: 'surge', label: 'Surge'},
   { value: 'hr', label: 'Human Resource'},
+  { value: 'it', label: 'IT'},
 ];
 
 const traineeRoles = [
@@ -78,6 +82,7 @@ export default function UserManagement() {
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [branchFilter, setBranchFilter] = useState<string>("all");
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -85,6 +90,7 @@ export default function UserManagement() {
     email: "",
     phone: "",
     traineeType: "",
+    branch: "",
     class_id: "",
     role: "new_trainee",
     status: "active",
@@ -117,6 +123,10 @@ export default function UserManagement() {
       filteredUsers = filteredUsers.filter((user) => user.traineeType === departmentFilter);
     }
 
+    if (branchFilter !== "all") {
+      filteredUsers = filteredUsers.filter((user) => user.branch === branchFilter);
+    }
+
     filteredUsers.sort((a, b) => {
       const dateA = a.enrolledAt ? new Date(a.enrolledAt).getTime() : 0;
       const dateB = b.enrolledAt ? new Date(b.enrolledAt).getTime() : 0;
@@ -127,7 +137,7 @@ export default function UserManagement() {
     setDisplayedUsers(filteredUsers.slice(start, end));
     setTotalPages(Math.ceil(filteredUsers.length / pageSize) || 1);
     // console.log("Filtered and sorted users:", filteredUsers.map(u => ({ id: u.id, enrolledAt: u.enrolledAt, status: u.status, trainee_type: u.trainee_type })));
-  }, [allUsers, page, searchQuery, sortOrder, statusFilter, departmentFilter, pageSize]);
+  }, [allUsers, page, searchQuery, sortOrder, statusFilter, departmentFilter, branchFilter, pageSize]);
 
   useEffect(() => {
     if (editingUserId) {
@@ -149,6 +159,7 @@ export default function UserManagement() {
             email: userData.email || "",
             phone: userData.phone || "",
             traineeType: userData.trainee_type || "",
+            branch: userData.branch || "",
             class_id: userData.class_id || "",
             role: userData.role || "new_trainee",
             status: userData.status || "active",
@@ -185,6 +196,7 @@ export default function UserManagement() {
       setSortOrder("newest");
       setStatusFilter("all"); 
       setDepartmentFilter("all");
+      setBranchFilter("all");
     } catch (error) {
       console.error("Refresh error:", error);
       toast.error("Failed to refresh users");
@@ -250,6 +262,7 @@ export default function UserManagement() {
         email: formData.email,
         phone: formData.phone || undefined,
         trainee_type: formData.traineeType || undefined,
+        branch: formData.branch || undefined,
         class_id: formData.class_id || undefined,
         role: formData.role,
         status: formData.status,
@@ -280,6 +293,7 @@ export default function UserManagement() {
         email: "",
         phone: "",
         traineeType: "",
+        branch: "",
         class_id: "",
         role: "new_trainee",
         status: "active",
@@ -300,6 +314,7 @@ export default function UserManagement() {
       email: "",
       phone: "",
       traineeType: "",
+      branch: "",
       class_id: "",
       role: "new_trainee",
       status: "active",
@@ -311,6 +326,12 @@ export default function UserManagement() {
     if (!type) return "Not specified";
     const typeOption = traineeTypes.find((t) => t.value === type);
     return typeOption ? typeOption.label : type.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  };
+
+  const formatBranch = (branch?: string) => {
+    if (!branch) return "N/A";
+    const branchOption = BRANCHES.find((b) => b.value === branch);
+    return branchOption ? branchOption.label : branch.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
   };
 
   return (
@@ -391,6 +412,24 @@ export default function UserManagement() {
                         {traineeTypes.map((type) => (
                           <SelectItem key={type.value} value={type.value}>
                             {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="branch">Branch</Label>
+                    <Select
+                      value={formData.branch}
+                      onValueChange={(value) => setFormData({ ...formData, branch: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select branch" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BRANCHES.map((branch) => (
+                          <SelectItem key={branch.value} value={branch.value}>
+                            {branch.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -505,6 +544,19 @@ export default function UserManagement() {
                     ))}
                   </SelectContent>
                 </Select>
+                <Select value={branchFilter} onValueChange={(value) => setBranchFilter(value)}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Filter by branch" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Branches</SelectItem>
+                    {BRANCHES.map((branch) => (
+                      <SelectItem key={branch.value} value={branch.value}>
+                        {branch.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
                 <Select value={sortOrder} onValueChange={(value: "newest" | "oldest") => setSortOrder(value)}>
                   <SelectTrigger className="w-48">
                     <SelectValue placeholder="Sort order" />
@@ -526,6 +578,7 @@ export default function UserManagement() {
                       <TableHead>Email</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead>Department</TableHead>
+                      <TableHead>Branch</TableHead>
                       <TableHead>Class</TableHead>
                       <TableHead>Role</TableHead>
                       <TableHead>Enrolled</TableHead>
@@ -540,6 +593,7 @@ export default function UserManagement() {
                             <TableCell><Skeleton width={100} height={14} /></TableCell>
                             <TableCell><Skeleton width={140} height={14} /></TableCell>
                             <TableCell><Skeleton width={90} height={14} /></TableCell>
+                            <TableCell><Skeleton width={100} height={14} /></TableCell>
                             <TableCell><Skeleton width={100} height={14} /></TableCell>
                             <TableCell><Skeleton width={100} height={14} /></TableCell>
                             <TableCell><Skeleton width={80} height={24} borderRadius={6} /></TableCell>
@@ -560,6 +614,7 @@ export default function UserManagement() {
                             <TableCell>{trainee.email}</TableCell>
                             <TableCell>{trainee.phone || "Not provided"}</TableCell>
                             <TableCell>{formatTraineeType(trainee.traineeType)}</TableCell>
+                            <TableCell>{formatBranch(trainee.branch)}</TableCell>
                             <TableCell>{trainee.class_name || "N/A"}</TableCell>
                             <TableCell>
                               <Badge variant={trainee.role === "trainee" ? "secondary" : "default"}>
