@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
-import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo, School2, Clipboard, Link2 } from 'lucide-react';
+import { Users, UserPlus, Book, Cog, Banknote, Star, BadgeCheck, School, GraduationCap, BookCheck, MessageSquare, AlignVerticalSpaceBetween, CircuitBoard, ListTodo, School2, Clipboard, Link2, Activity } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Skeleton from 'react-loading-skeleton';
@@ -316,6 +316,17 @@ export default function AdminDashboard() {
                 <MessageSquare className='w-4 h-4 inline mr-2'/>
                 Communications
               </button>
+              <button
+                onClick={() => setActiveTab('login-activity')}
+                className={`py-2 px-1 border-b-2 font-medium text-sm ${
+                  activeTab === 'login-activity'
+                    ? 'border-blue-500 text-blue-600'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                }`}
+              >
+                <Activity className='w-4 h-4 inline mr-2'/>
+                Login Activity
+              </button>
             </nav>
           </div>
         </div>
@@ -501,6 +512,70 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
               )}
+              <div>
+                              <Card className='bg-purple-50 mb-4 md:mb-6'>
+                <CardHeader>
+                  <CardTitle className="flex items-center space-x-2">
+                    <School className="w-5 h-5" />
+                    <span>Create New Class</span>
+                  </CardTitle>
+                  <CardDescription>
+                    Define a new training class for organizing enrolled trainees.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!newClassData.class_id.trim()) {
+                        toast.error("Class ID is required.");
+                        return;
+                      }
+                      const token = localStorage.getItem('access_token');
+                      if (!token) {
+                        toast.error("You're not authenticated.");
+                        return;
+                      }
+                      try {
+                        const response = await fetch(`${api}/classes/`, {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: `Bearer ${token}`,
+                          },
+                          body: JSON.stringify({ class_id: newClassData.class_id.trim(), status: 'active' }),
+                        });
+                        if (!response.ok) {
+                          const error = await response.json();
+                          throw new Error(error.detail || "Failed to create class.");
+                        }
+                        toast.success("Class created successfully!");
+                        setNewClassData({ class_id: '' });
+                        handleFetchClasses();
+                      } catch (err: any) {
+                        console.error(err);
+                        toast.error(err.message || "An error occurred.");
+                      }
+                    }}
+                    className="space-y-4"
+                  >
+                    <div className="space-y-2">
+                      <Label htmlFor="class_id">Class Name *</Label>
+                      <Input
+                        id="class_id"
+                        type="text"
+                        placeholder="e.g., 2025A, 2025-01"
+                        value={newClassData.class_id}
+                        onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={isSubmitting}>
+                      {isSubmitting ? "Creating Class..." : "Create Class"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
 
                <Card className='bg-green-50 mb-4 md:mb-6'>
                 <CardHeader>
@@ -513,9 +588,9 @@ export default function AdminDashboard() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <form onSubmit={handleGenerateSignupLink} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
+                  <form onSubmit={handleGenerateSignupLink} className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
                         <Label htmlFor="signup_role">Role *</Label>
                         <Select
                           value={signupLinkData.role}
@@ -596,70 +671,8 @@ export default function AdminDashboard() {
                   </form>
                 </CardContent>
               </Card>
+            </div>
 
-              <Card className='bg-purple-50 mb-4 md:mb-6'>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <School className="w-5 h-5" />
-                    <span>Create New Class</span>
-                  </CardTitle>
-                  <CardDescription>
-                    Define a new training class for organizing enrolled trainees.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!newClassData.class_id.trim()) {
-                        toast.error("Class ID is required.");
-                        return;
-                      }
-                      const token = localStorage.getItem('access_token');
-                      if (!token) {
-                        toast.error("You're not authenticated.");
-                        return;
-                      }
-                      try {
-                        const response = await fetch(`${api}/classes/`, {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                            Authorization: `Bearer ${token}`,
-                          },
-                          body: JSON.stringify({ class_id: newClassData.class_id.trim(), status: 'active' }),
-                        });
-                        if (!response.ok) {
-                          const error = await response.json();
-                          throw new Error(error.detail || "Failed to create class.");
-                        }
-                        toast.success("Class created successfully!");
-                        setNewClassData({ class_id: '' });
-                        handleFetchClasses();
-                      } catch (err: any) {
-                        console.error(err);
-                        toast.error(err.message || "An error occurred.");
-                      }
-                    }}
-                    className="space-y-4"
-                  >
-                    <div className="space-y-2">
-                      <Label htmlFor="class_id">Class Name *</Label>
-                      <Input
-                        id="class_id"
-                        type="text"
-                        placeholder="e.g., 2025A, 2025-01"
-                        value={newClassData.class_id}
-                        onChange={(e) => setNewClassData({ ...newClassData, class_id: e.target.value })}
-                        required
-                      />
-                    </div>
-                    <Button type="submit" className="w-full" disabled={isSubmitting}>
-                      {isSubmitting ? "Creating Class..." : "Create Class"}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
               </div>
             <Card className='bg-gray-100'>
               <CardHeader>
@@ -693,6 +706,55 @@ export default function AdminDashboard() {
         {activeTab === 'exams' && <ExamManagement />}
         {activeTab === 'classes' && <ClassManagement />}
         {activeTab === 'communications' && <Communications />}
+        {activeTab === 'login-activity' && (
+          <div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              <Card className='bg-green-50'>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Unique Logins Today</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">24</div>
+                  <p className="text-xs text-muted-foreground">+12% from yesterday</p>
+                </CardContent>
+              </Card>
+              
+              <Card className='bg-blue-50'>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Current Sessions</CardTitle>
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">8</div>
+                  <p className="text-xs text-muted-foreground">Active now</p>
+                </CardContent>
+              </Card>
+              
+              <Card className='bg-orange-50'>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Short Sessions</CardTitle>
+                  <Clipboard className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">3</div>
+                  <p className="text-xs text-muted-foreground">&lt; 2 minutes today</p>
+                </CardContent>
+              </Card>
+              
+              <Card className='bg-purple-50'>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Avg Session Duration</CardTitle>
+                  <AlignVerticalSpaceBetween className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">18m</div>
+                  <p className="text-xs text-muted-foreground">+5m from yesterday</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
