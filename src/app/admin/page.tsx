@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import toast from 'react-hot-toast';
@@ -707,53 +708,7 @@ export default function AdminDashboard() {
         {activeTab === 'classes' && <ClassManagement />}
         {activeTab === 'communications' && <Communications />}
         {activeTab === 'login-activity' && (
-          <div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card className='bg-green-50'>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Unique Logins Today</CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">24</div>
-                  <p className="text-xs text-muted-foreground">+12% from yesterday</p>
-                </CardContent>
-              </Card>
-              
-              <Card className='bg-blue-50'>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Current Sessions</CardTitle>
-                  <Activity className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">8</div>
-                  <p className="text-xs text-muted-foreground">Active now</p>
-                </CardContent>
-              </Card>
-              
-              <Card className='bg-orange-50'>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Short Sessions</CardTitle>
-                  <Clipboard className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">3</div>
-                  <p className="text-xs text-muted-foreground">&lt; 2 minutes today</p>
-                </CardContent>
-              </Card>
-              
-              <Card className='bg-purple-50'>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Avg Session Duration</CardTitle>
-                  <AlignVerticalSpaceBetween className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">18m</div>
-                  <p className="text-xs text-muted-foreground">+5m from yesterday</p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <LoginActivityTab />
         )}
       </div>
     </div>
@@ -763,5 +718,279 @@ export default function AdminDashboard() {
 function LearningPathSkeleton() {
   return (
     <Skeleton width={10} height={15} borderRadius={10} />
+  );
+}
+
+function LoginActivityTab() {
+  const [stats, setStats] = useState({
+    unique_logins_today: 0,
+    current_sessions: 0,
+    short_sessions: 0,
+    avg_session_duration: 0
+  });
+  const [loginHistory, setLoginHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [tableLoading, setTableLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [appliedStartDate, setAppliedStartDate] = useState("");
+  const [appliedEndDate, setAppliedEndDate] = useState("");
+  const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
+
+  const fetchStats = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    try {
+      const response = await fetch(`${api}/dashboard/login-activity-stats`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setStats(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch login stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchLoginHistory = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    setTableLoading(true);
+    try {
+      const params = new URLSearchParams({
+        limit: '50',
+        ...(searchTerm && { search: searchTerm }),
+        ...(appliedStartDate && { start_date: appliedStartDate }),
+        ...(appliedEndDate && { end_date: appliedEndDate })
+      });
+
+      const response = await fetch(`${api}/dashboard/login-history?${params}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setLoginHistory(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch login history:', error);
+    } finally {
+      setTableLoading(false);
+    }
+  };
+
+  const applyDateFilter = () => {
+    setAppliedStartDate(startDate);
+    setAppliedEndDate(endDate);
+  };
+
+  const clearFilters = () => {
+    setSearchTerm("");
+    setStartDate("");
+    setEndDate("");
+    setAppliedStartDate("");
+    setAppliedEndDate("");
+  };
+
+  useEffect(() => {
+    fetchStats();
+    fetchLoginHistory();
+    
+    // Auto-refresh stats every 10 seconds
+    const interval = setInterval(fetchStats, 10000);
+    
+    return () => clearInterval(interval);
+  }, [api]);
+
+  // Fetch history when filters change
+  useEffect(() => {
+    fetchLoginHistory();
+  }, [searchTerm, appliedStartDate, appliedEndDate]);
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {[1,2,3,4].map(i => (
+          <Card key={i} className="animate-pulse">
+            <CardHeader>
+              <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+            </CardHeader>
+            <CardContent>
+              <div className="h-8 bg-gray-200 rounded w-1/2"></div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <Card className='bg-green-50'>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Unique Logins Today</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.unique_logins_today}</div>
+            <p className="text-xs text-muted-foreground">Unique users today</p>
+          </CardContent>
+        </Card>
+        
+        <Card className='bg-blue-50'>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Current Sessions</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">{stats.current_sessions}</div>
+            <p className="text-xs text-muted-foreground">
+              <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span>
+              Live updates
+            </p>
+          </CardContent>
+        </Card>
+        
+        <Card className='bg-orange-50'>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Short Sessions</CardTitle>
+            <Clipboard className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.short_sessions}</div>
+            <p className="text-xs text-muted-foreground">&lt; 3 minutes today</p>
+          </CardContent>
+        </Card>
+        
+        <Card className='bg-purple-50'>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Avg Session Duration</CardTitle>
+            <AlignVerticalSpaceBetween className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.avg_session_duration}m</div>
+            <p className="text-xs text-muted-foreground">Average duration</p>
+          </CardContent>
+        </Card>
+      </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Activity className="w-5 h-5" />
+            <span>Login History</span>
+          </CardTitle>
+          
+          <div className="flex flex-col sm:flex-row gap-4 mt-4">
+            <div className="flex-1">
+              <Input
+                placeholder="Search by name, email, or phone..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="max-w-sm"
+              />
+            </div>
+            
+            <div className="flex gap-2">
+              <div>
+                <Label htmlFor="start-date" className="text-xs">From</Label>
+                <Input
+                  id="start-date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="end-date" className="text-xs">To</Label>
+                <Input
+                  id="end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              
+              <Button
+                onClick={applyDateFilter}
+                className="mt-4"
+                disabled={!startDate && !endDate}
+              >
+                Apply
+              </Button>
+              
+              <Button
+                variant="outline"
+                onClick={clearFilters}
+                className="mt-4"
+              >
+                Clear
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {tableLoading ? (
+            <div className="space-y-2">
+              {[1,2,3,4,5].map(i => (
+                <div key={i} className="h-12 bg-gray-200 rounded animate-pulse"></div>
+              ))}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Branch</TableHead>
+                  <TableHead>Login Time</TableHead>
+                  <TableHead>Logout Time</TableHead>
+                  <TableHead>Location</TableHead>
+                  <TableHead>IP Address</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loginHistory.map((login: any) => (
+                  <TableRow key={login.id}>
+                    <TableCell className="font-medium">{login.name}</TableCell>
+                    <TableCell>{login.email}</TableCell>
+                    <TableCell>{login.phone}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{login.department}</Badge>
+                    </TableCell>
+                    <TableCell>{login.branch}</TableCell>
+                    <TableCell>{new Date(login.login_time).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Badge variant={login.logout_time === 'N/A' ? 'default' : 'secondary'}>
+                        {login.logout_time}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{login.location}</TableCell>
+                    <TableCell className="font-mono text-sm">{login.ip_address}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+      
+      <div className="text-xs text-gray-500 mt-4">
+        📊 Stats refresh every 10 seconds • Current Sessions update in real-time
+      </div>
+    </div>
   );
 }
