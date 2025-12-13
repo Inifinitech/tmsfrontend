@@ -736,6 +736,7 @@ function LoginActivityTab() {
   const [endDate, setEndDate] = useState("");
   const [appliedStartDate, setAppliedStartDate] = useState("");
   const [appliedEndDate, setAppliedEndDate] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all"); // all, current, unique, short, avg
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   const fetchStats = async () => {
@@ -758,7 +759,50 @@ function LoginActivityTab() {
     }
   };
 
+  const fetchFilteredHistory = async (filterType: string) => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    setTableLoading(true);
+    setActiveFilter(filterType);
+    
+    try {
+      let endpoint = '';
+      
+      switch (filterType) {
+        case 'current':
+          endpoint = `${api}/dashboard/current-sessions-detail`;
+          break;
+        case 'unique':
+          endpoint = `${api}/dashboard/unique-logins-detail`;
+          break;
+        case 'short':
+          endpoint = `${api}/dashboard/short-sessions-detail`;
+          break;
+        case 'all':
+        default:
+          endpoint = `${api}/dashboard/login-history?limit=50`;
+          break;
+      }
+
+      const response = await fetch(endpoint, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setLoginHistory(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch filtered history:', error);
+    } finally {
+      setTableLoading(false);
+    }
+  };
+
   const fetchLoginHistory = async () => {
+    if (activeFilter !== 'all') return; // Don't override filtered view
+    
     const token = localStorage.getItem('access_token');
     if (!token) return;
 
@@ -797,6 +841,8 @@ function LoginActivityTab() {
     setEndDate("");
     setAppliedStartDate("");
     setAppliedEndDate("");
+    setActiveFilter("all");
+    fetchFilteredHistory("all");
   };
 
   useEffect(() => {
@@ -834,18 +880,24 @@ function LoginActivityTab() {
   return (
     <div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card className='bg-green-50'>
+        <Card 
+          className={`bg-green-50 cursor-pointer transition-all hover:shadow-md ${activeFilter === 'unique' ? 'ring-2 ring-green-500' : ''}`}
+          onClick={() => fetchFilteredHistory('unique')}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Unique Logins Today</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.unique_logins_today}</div>
-            <p className="text-xs text-muted-foreground">Unique users today</p>
+            <p className="text-xs text-muted-foreground">Click to view details</p>
           </CardContent>
         </Card>
         
-        <Card className='bg-blue-50'>
+        <Card 
+          className={`bg-blue-50 cursor-pointer transition-all hover:shadow-md ${activeFilter === 'current' ? 'ring-2 ring-blue-500' : ''}`}
+          onClick={() => fetchFilteredHistory('current')}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Current Sessions</CardTitle>
             <Activity className="h-4 w-4 text-muted-foreground" />
@@ -854,19 +906,22 @@ function LoginActivityTab() {
             <div className="text-2xl font-bold text-blue-600">{stats.current_sessions}</div>
             <p className="text-xs text-muted-foreground">
               <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-1"></span>
-              Live updates
+              Click to view active users
             </p>
           </CardContent>
         </Card>
         
-        <Card className='bg-orange-50'>
+        <Card 
+          className={`bg-orange-50 cursor-pointer transition-all hover:shadow-md ${activeFilter === 'short' ? 'ring-2 ring-orange-500' : ''}`}
+          onClick={() => fetchFilteredHistory('short')}
+        >
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Short Sessions</CardTitle>
             <Clipboard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.short_sessions}</div>
-            <p className="text-xs text-muted-foreground">&lt; 3 minutes today</p>
+            <p className="text-xs text-muted-foreground">Click to view &lt; 3min sessions</p>
           </CardContent>
         </Card>
         
@@ -884,9 +939,28 @@ function LoginActivityTab() {
       
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center space-x-2">
-            <Activity className="w-5 h-5" />
-            <span>Login History</span>
+          <CardTitle className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Activity className="w-5 h-5" />
+              <span>Login History</span>
+              {activeFilter !== 'all' && (
+                <Badge variant="secondary">
+                  {activeFilter === 'current' ? 'Current Sessions' : 
+                   activeFilter === 'unique' ? 'Unique Logins Today' : 
+                   activeFilter === 'short' ? 'Short Sessions' :
+                   'Filtered View'}
+                </Badge>
+              )}
+            </div>
+            {activeFilter !== 'all' && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => fetchFilteredHistory('all')}
+              >
+                Show All
+              </Button>
+            )}
           </CardTitle>
           
           <div className="flex flex-col sm:flex-row gap-4 mt-4">
@@ -969,9 +1043,9 @@ function LoginActivityTab() {
                     <TableCell>{login.email}</TableCell>
                     <TableCell>{login.phone}</TableCell>
                     <TableCell>
-                      <Badge variant="outline">{login.department}</Badge>
+                      <Badge variant="outline">{login.department.toUpperCase()}</Badge>
                     </TableCell>
-                    <TableCell>{login.branch}</TableCell>
+                    <TableCell>{login.branch.charAt(0).toUpperCase() + login.branch.slice(1).toLowerCase()}</TableCell>
                     <TableCell>{new Date(login.login_time).toLocaleString()}</TableCell>
                     <TableCell>
                       <Badge variant={login.logout_time === 'N/A' ? 'default' : 'secondary'}>
