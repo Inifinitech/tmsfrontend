@@ -426,7 +426,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const token = localStorage.getItem("access_token");
+    
+    // Call backend logout API to track logout time
+    if (token) {
+      try {
+        await fetch(`${api}/auth/logout`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+      } catch (error) {
+        console.error('Logout API call failed:', error);
+        // Continue with logout even if API call fails
+      }
+    }
+    
+    // Clear local storage and state
     localStorage.removeItem("access_token");
     localStorage.removeItem("cached_user");
     setUser(null);

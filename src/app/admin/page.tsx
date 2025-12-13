@@ -23,6 +23,20 @@ import ClassManagement from '@/components/pages/classmanagement';
 import Communications from '@/components/pages/communications';
 import { BRANCHES } from '@/constants/branches';
 
+const TRAINEE_TYPES = [
+  { value: 'team_leader', label: 'Team Leader' },
+  { value: 'quality_assurance', label: 'Quality Assurance' },
+  { value: 'bdo', label: 'BDO' },
+  { value: 'operations', label: 'Operations' },
+  { value: 'finance', label: 'Finance' },
+  { value: 'call_center', label: 'Call Center' },
+  { value: 'regional_manager', label: 'Regional Manager' },
+  { value: 'compliance', label: 'Compliance' },
+  { value: 'surge', label: 'Surge' },
+  { value: 'hr', label: 'Human Resource' },
+  { value: 'it', label: 'IT' },
+];
+
 export default function AdminDashboard() {
   const { signUp, generateSignupToken, user, allUsers, fetchAllUsers } = useAuth();
   const [formData, setFormData] = useState({
@@ -59,19 +73,7 @@ export default function AdminDashboard() {
     { value: 'ceo', label: 'CEO' },
   ];
 
-  const traineeTypes = [
-    { value: 'team_leader', label: 'Team Leader' },
-    { value: 'quality_assurance', label: 'Quality Assurance' },
-    { value: 'bdo', label: 'BDO' },
-    { value: 'operations', label: 'Operations' },
-    { value: 'finance', label: 'Finance' },
-    { value: 'call_center', label: 'Call Center' },
-    { value: 'regional_manager', label: 'Regional Manager' },
-    { value: 'compliance', label: 'Compliance' },
-    { value: 'surge', label: 'Surge' },
-    { value: 'hr', label: 'Human Resource' },
-    { value: 'it', label: 'IT' },
-  ];
+  const traineeTypes = TRAINEE_TYPES;
 
   const trainees = allUsers;
 
@@ -728,7 +730,7 @@ function LoginActivityTab() {
     short_sessions: 0,
     avg_session_duration: 0
   });
-  const [loginHistory, setLoginHistory] = useState([]);
+  const [loginHistory, setLoginHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [tableLoading, setTableLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -737,6 +739,90 @@ function LoginActivityTab() {
   const [appliedStartDate, setAppliedStartDate] = useState("");
   const [appliedEndDate, setAppliedEndDate] = useState("");
   const [activeFilter, setActiveFilter] = useState("all"); // all, current, unique, short, avg
+  const [currentTime, setCurrentTime] = useState(new Date());
+  
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const itemsPerPage = 15;
+
+  // Filter states
+  const [branchFilter, setBranchFilter] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+
+  // Set today's date filters on component mount
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0];
+    setStartDate(today);
+    setEndDate(today);
+    setAppliedStartDate(today);
+    setAppliedEndDate(today);
+  }, []);
+
+  // Update current time every second for real-time duration calculation
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Function to calculate final duration between login and logout
+  const calculateFinalDuration = (loginTime: string, logoutTime: string) => {
+    try {
+      const loginDate = new Date(loginTime);
+      const logoutDate = new Date(logoutTime);
+      const durationMs = logoutDate.getTime() - loginDate.getTime();
+      const durationSeconds = Math.floor(durationMs / 1000);
+
+      if (durationSeconds < 60) {
+        return `${durationSeconds}s`;
+      } else if (durationSeconds < 3600) {
+        const minutes = Math.floor(durationSeconds / 60);
+        return `${minutes}m`;
+      } else if (durationSeconds < 86400) {
+        const hours = Math.floor(durationSeconds / 3600);
+        const minutes = Math.floor((durationSeconds % 3600) / 60);
+        return `${hours}h ${minutes}m`;
+      } else {
+        const days = Math.floor(durationSeconds / 86400);
+        const hours = Math.floor((durationSeconds % 86400) / 3600);
+        return `${days}d ${hours}h`;
+      }
+    } catch {
+      return 'N/A';
+    }
+  };
+
+  // Function to calculate real-time duration
+  const calculateDuration = (loginTime: string, logoutTime: string, isActive: boolean) => {
+    if (!isActive && logoutTime !== 'N/A' && logoutTime !== 'Active') {
+      // Use backend calculated duration for completed sessions
+      return null; // Will use backend duration
+    }
+
+    // Calculate real-time duration for active sessions
+    const loginDate = new Date(loginTime);
+    const durationMs = currentTime.getTime() - loginDate.getTime();
+    const durationSeconds = Math.floor(durationMs / 1000);
+
+    if (durationSeconds < 60) {
+      return `${durationSeconds}s (active)`;
+    } else if (durationSeconds < 3600) {
+      const minutes = Math.floor(durationSeconds / 60);
+      return `${minutes}m (active)`;
+    } else if (durationSeconds < 86400) {
+      const hours = Math.floor(durationSeconds / 3600);
+      const minutes = Math.floor((durationSeconds % 3600) / 60);
+      return `${hours}h ${minutes}m (active)`;
+    } else {
+      const days = Math.floor(durationSeconds / 86400);
+      const hours = Math.floor((durationSeconds % 86400) / 3600);
+      return `${days}d ${hours}h (active)`;
+    }
+  };
   const api = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 
   const fetchStats = async () => {
@@ -757,6 +843,13 @@ function LoginActivityTab() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Format branch display like in user management
+  const formatBranch = (branch?: string) => {
+    if (!branch) return "N/A";
+    const branchOption = BRANCHES.find((b) => b.value === branch);
+    return branchOption ? branchOption.label : branch.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
   };
 
   const fetchFilteredHistory = async (filterType: string) => {
@@ -800,7 +893,7 @@ function LoginActivityTab() {
     }
   };
 
-  const fetchLoginHistory = async () => {
+  const fetchLoginHistory = async (page: number = 1) => {
     if (activeFilter !== 'all') return; // Don't override filtered view
     
     const token = localStorage.getItem('access_token');
@@ -809,10 +902,13 @@ function LoginActivityTab() {
     setTableLoading(true);
     try {
       const params = new URLSearchParams({
-        limit: '50',
+        page: page.toString(),
+        limit: itemsPerPage.toString(),
         ...(searchTerm && { search: searchTerm }),
         ...(appliedStartDate && { start_date: appliedStartDate }),
-        ...(appliedEndDate && { end_date: appliedEndDate })
+        ...(appliedEndDate && { end_date: appliedEndDate }),
+        ...(branchFilter && { branch: branchFilter }),
+        ...(departmentFilter && { department: departmentFilter })
       });
 
       const response = await fetch(`${api}/dashboard/login-history?${params}`, {
@@ -821,7 +917,16 @@ function LoginActivityTab() {
       
       if (response.ok) {
         const data = await response.json();
-        setLoginHistory(data);
+        setLoginHistory(data.items || data);
+        
+        // Update pagination info if available
+        if (data.total !== undefined) {
+          setTotalCount(data.total);
+          setTotalPages(Math.ceil(data.total / itemsPerPage));
+        } else {
+          setTotalCount(data.length || 0);
+        }
+        setCurrentPage(page);
       }
     } catch (error) {
       console.error('Failed to fetch login history:', error);
@@ -852,13 +957,95 @@ function LoginActivityTab() {
     // Auto-refresh stats every 10 seconds
     const interval = setInterval(fetchStats, 10000);
     
-    return () => clearInterval(interval);
+    // Setup websocket for real-time updates
+    const token = localStorage.getItem('access_token');
+    if (token) {
+      // Use environment-based WebSocket URL
+      const isProduction = process.env.NODE_ENV === 'production';
+      const wsProtocol = isProduction ? 'wss' : 'ws';
+      const wsHost = isProduction ? 'training.newarkfrontierstech.co.ke' : 'localhost:8000';
+      const wsUrl = `${wsProtocol}://${wsHost}/tmsapp/ws/admin?token=${token}`;
+      const ws = new WebSocket(wsUrl);
+      
+      ws.onopen = () => {
+        console.log('Connected to admin updates websocket');
+      };
+      
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          
+          if (data.type === 'user_login' || data.type === 'user_logout') {
+            // Update current sessions count immediately
+            setStats(prevStats => ({
+              ...prevStats,
+              current_sessions: data.current_sessions
+            }));
+            
+            // Update login history table in real-time
+            if (data.type === 'user_login') {
+              // Add new login entry to table if showing all records
+              if (activeFilter === 'all') {
+                const newLoginEntry = {
+                  id: `temp_${Date.now()}`,
+                  name: data.user_name,
+                  email: data.user_email,
+                  phone: data.user_phone,
+                  department: data.user_department,
+                  branch: data.user_branch,
+                  login_time: data.timestamp,
+                  logout_time: 'Active',
+                  duration: '0s (active)',
+                  ip_address: data.ip_address,
+                  device_type: data.device_type
+                };
+                
+                setLoginHistory(prevHistory => [newLoginEntry, ...prevHistory]);
+              }
+            } else if (data.type === 'user_logout') {
+              // Update logout time for the user's most recent login
+              setLoginHistory(prevHistory => 
+                prevHistory.map(login => {
+                  // Find the most recent login for this user that's still active
+                  if (login.email === data.user_email && 
+                      (login.logout_time === 'Active' || login.logout_time === 'N/A')) {
+                    return {
+                      ...login,
+                      logout_time: new Date(data.timestamp).toLocaleString(),
+                      duration: calculateFinalDuration(login.login_time, data.timestamp)
+                    };
+                  }
+                  return login;
+                })
+              );
+            }
+          }
+        } catch (error) {
+          console.error('Error parsing websocket message:', error);
+        }
+      };
+      
+      ws.onerror = () => {
+        // Websocket error - connection will retry automatically
+      };
+      
+      ws.onclose = () => {
+        console.log('Websocket connection closed');
+      };
+      
+      return () => {
+        clearInterval(interval);
+        ws.close();
+      };
+    } else {
+      return () => clearInterval(interval);
+    }
   }, [api]);
 
   // Fetch history when filters change
   useEffect(() => {
-    fetchLoginHistory();
-  }, [searchTerm, appliedStartDate, appliedEndDate]);
+    fetchLoginHistory(1); // Reset to page 1 when filters change
+  }, [searchTerm, appliedStartDate, appliedEndDate, branchFilter, departmentFilter]);
 
   if (loading) {
     return (
@@ -942,7 +1129,7 @@ function LoginActivityTab() {
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Activity className="w-5 h-5" />
-              <span>Login History</span>
+              <span>Login History ({totalCount})</span>
               {activeFilter !== 'all' && (
                 <Badge variant="secondary">
                   {activeFilter === 'current' ? 'Current Sessions' : 
@@ -971,6 +1158,34 @@ function LoginActivityTab() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="max-w-sm"
               />
+            </div>
+            
+            <div className="flex gap-2">
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm"
+              >
+                <option value="">All Branches</option>
+                {BRANCHES.map((branch) => (
+                  <option key={branch.value} value={branch.value}>
+                    {branch.label}
+                  </option>
+                ))}
+              </select>
+              
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded-md text-sm"
+              >
+                <option value="">All Departments</option>
+                {TRAINEE_TYPES.map((type) => (
+                  <option key={type.value} value={type.value}>
+                    {type.label}
+                  </option>
+                ))}
+              </select>
             </div>
             
             <div className="flex gap-2">
@@ -1032,32 +1247,94 @@ function LoginActivityTab() {
                   <TableHead>Branch</TableHead>
                   <TableHead>Login Time</TableHead>
                   <TableHead>Logout Time</TableHead>
-                  <TableHead>Location</TableHead>
+                  <TableHead>Duration</TableHead>
                   <TableHead>IP Address</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loginHistory.map((login: any) => (
-                  <TableRow key={login.id}>
-                    <TableCell className="font-medium">{login.name}</TableCell>
-                    <TableCell>{login.email}</TableCell>
-                    <TableCell>{login.phone}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{login.department.toUpperCase()}</Badge>
-                    </TableCell>
-                    <TableCell>{login.branch.charAt(0).toUpperCase() + login.branch.slice(1).toLowerCase()}</TableCell>
-                    <TableCell>{new Date(login.login_time).toLocaleString()}</TableCell>
-                    <TableCell>
-                      <Badge variant={login.logout_time === 'N/A' ? 'default' : 'secondary'}>
-                        {login.logout_time}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{login.location}</TableCell>
-                    <TableCell className="font-mono text-sm">{login.ip_address}</TableCell>
-                  </TableRow>
-                ))}
+                {loginHistory.map((login: any) => {
+                  // Extract logout time from device_type if present
+                  let logoutTime = login.logout_time;
+                  let logoutDisplay = logoutTime;
+                  
+                  if (login.device_type && login.device_type.includes('Logout:')) {
+                    const logoutTimestamp = login.device_type.split('Logout: ')[1];
+                    logoutTime = logoutTimestamp;
+                    // Format logout timestamp like login time
+                    try {
+                      // Handle ISO format properly
+                      const logoutDate = new Date(logoutTimestamp);
+                      if (!isNaN(logoutDate.getTime())) {
+                        logoutDisplay = logoutDate.toLocaleString();
+                      } else {
+                        logoutDisplay = logoutTimestamp; // Fallback to raw timestamp
+                      }
+                    } catch {
+                      logoutDisplay = logoutTimestamp;
+                    }
+                  }
+                  
+                  // Check if session is active
+                  const isActive = logoutTime === 'N/A' || logoutTime === 'Active' || 
+                                 (login.duration && login.duration.includes('(active)'));
+                  
+                  // Calculate real-time duration or use backend duration
+                  const realTimeDuration = calculateDuration(login.login_time, logoutTime, isActive);
+                  const displayDuration = realTimeDuration || login.duration;
+                  
+                  return (
+                    <TableRow key={login.id}>
+                      <TableCell className="font-medium">{login.name}</TableCell>
+                      <TableCell>{login.email}</TableCell>
+                      <TableCell>{login.phone}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{login.department.toUpperCase()}</Badge>
+                      </TableCell>
+                      <TableCell>{formatBranch(login.branch)}</TableCell>
+                      <TableCell>{new Date(login.login_time).toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Badge variant={logoutTime === 'N/A' || logoutTime === 'Active' ? 'default' : 'secondary'}>
+                          {logoutDisplay}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={isActive ? 'default' : 'outline'}>
+                          {displayDuration}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">{login.ip_address}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
+          )}
+          
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-2 py-4 border-t">
+              <div className="text-sm text-muted-foreground">
+                Page {currentPage} of {totalPages} ({loginHistory.length} items)
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fetchLoginHistory(currentPage - 1)}
+                  disabled={currentPage <= 1}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fetchLoginHistory(currentPage + 1)}
+                  disabled={currentPage >= totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
