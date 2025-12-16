@@ -884,7 +884,9 @@ function LoginActivityTab() {
       
       if (response.ok) {
         const data = await response.json();
-        setLoginHistory(data);
+        // Ensure data is always an array
+        const historyArray = Array.isArray(data) ? data : (data.items || data.data || []);
+        setLoginHistory(historyArray);
       }
     } catch (error) {
       console.error('Failed to fetch filtered history:', error);

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://training.newarkfrontierstech.co.ke/sitemap.xml
