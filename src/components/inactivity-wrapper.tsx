@@ -41,7 +41,7 @@ export default function InactivityWrapper({ children }: InactivityWrapperProps) 
     continueSession,
     logoutNow
   } = useInactivityDetection({
-    inactivityTimeout: 1 * 60 * 1000, // 1 minute for testing
+    inactivityTimeout: 15 * 60 * 1000, // 1 minute for testing
     warningTimeout: 30 * 1000, // 30 seconds
     onInactive: handleLogout,
     onWarning: handleWarning,
