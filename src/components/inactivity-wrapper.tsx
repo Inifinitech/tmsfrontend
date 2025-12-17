@@ -41,14 +41,13 @@ export default function InactivityWrapper({ children }: InactivityWrapperProps) 
     continueSession,
     logoutNow
   } = useInactivityDetection({
-    inactivityTimeout: 15 * 60 * 1000, // 1 minute for testing
-    warningTimeout: 30 * 1000, // 30 seconds
+    inactivityTimeout: 15 * 60 * 1000,
+    warningTimeout: 30 * 1000,
     onInactive: handleLogout,
     onWarning: handleWarning,
     onActive: handleActive
   });
 
-  // Only show inactivity detection for logged-in users
   if (!user) {
     return <>{children}</>;
   }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import PWAInstallPrompt from './pwa-install-prompt';
 
 export default function PWAWrapper({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -14,30 +15,22 @@ export default function PWAWrapper({ children }: { children: React.ReactNode }) 
         });
     }
 
-    // Handle PWA install prompt
-    let deferredPrompt: any;
-    
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      
-      // Show install button or banner
-      console.log('PWA install prompt available');
-    };
-
     const handleAppInstalled = () => {
       console.log('PWA was installed');
-      deferredPrompt = null;
+      localStorage.setItem('pwaInstalled', 'true');
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <PWAInstallPrompt />
+    </>
+  );
 }
