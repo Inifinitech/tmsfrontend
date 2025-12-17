@@ -84,6 +84,7 @@ export default function SelfSignup() {
         formData.password,
         formData.phone,
         formData.traineeType,
+        null, // branch - set to null for signup
         formData.class_id,
         formData.role as 'new_trainee' | 'existing_trainee' | 'smt' | 'ceo' | 'admin' | 'super_admin'
       );
