@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Newark TMS Icon Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        canvas { border: 1px solid #ccc; margin: 10px; }
+        button { padding: 10px 20px; margin: 5px; background: #002147; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Newark TMS PWA Icon Generator</h1>
+    <p>Click the buttons below to download the icons:</p>
+    
+    <div>
+        <label for="faviconInput">Load Newark Favicon: </label>
+        <input type="file" id="faviconInput" accept="image/*" onchange="loadFavicon(event)">
+        <p><small>Select the newark-svg.png file from the public folder</small></p>
+    </div>
+    
+    <canvas id="canvas192" width="192" height="192"></canvas>
+    <canvas id="canvas512" width="512" height="512"></canvas>
+    
+    <br>
+    <button onclick="downloadIcon('canvas192', 'icon-192x192.png')">Download 192x192</button>
+    <button onclick="downloadIcon('canvas512', 'icon-512x512.png')">Download 512x512</button>
+    
+    <script>
+        function createTMSIcon(canvasId, size) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, size, size);
+            
+            // Background circle
+            const gradient = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+            gradient.addColorStop(0, '#002147');
+            gradient.addColorStop(1, '#001122');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(size/2, size/2, size/2 - 8, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // 3D Book - realistic perspective
+            const bookWidth = size * 0.4;
+            const bookHeight = size * 0.5;
+            const bookDepth = size * 0.08;
+            const bookX = size * 0.25;
+            const bookY = size * 0.25;
+            
+            // Book shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.fillRect(bookX + 5, bookY + 5, bookWidth + bookDepth, bookHeight);
+            
+            // Book spine (left side - 3D effect)
+            ctx.fillStyle = '#001122';
+            ctx.beginPath();
+            ctx.moveTo(bookX, bookY);
+            ctx.lineTo(bookX - bookDepth/2, bookY - bookDepth/2);
+            ctx.lineTo(bookX - bookDepth/2, bookY + bookHeight - bookDepth/2);
+            ctx.lineTo(bookX, bookY + bookHeight);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Book top (3D effect)
+            ctx.fillStyle = '#003366';
+            ctx.beginPath();
+            ctx.moveTo(bookX, bookY);
+            ctx.lineTo(bookX - bookDepth/2, bookY - bookDepth/2);
+            ctx.lineTo(bookX + bookWidth - bookDepth/2, bookY - bookDepth/2);
+            ctx.lineTo(bookX + bookWidth, bookY);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Book front cover
+            ctx.fillStyle = '#002147';
+            ctx.fillRect(bookX, bookY, bookWidth, bookHeight);
+            
+            // Book cover border
+            ctx.strokeStyle = '#001122';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(bookX + 3, bookY + 3, bookWidth - 6, bookHeight - 6);
+            
+            // Book pages (right edge)
+            ctx.fillStyle = '#f8f9fa';
+            ctx.fillRect(bookX + bookWidth - 8, bookY + 8, 6, bookHeight - 16);
+            
+            // Page lines
+            ctx.strokeStyle = '#e9ecef';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 15; i++) {
+                const y = bookY + 12 + (i * (bookHeight - 24) / 15);
+                ctx.beginPath();
+                ctx.moveTo(bookX + bookWidth - 7, y);
+                ctx.lineTo(bookX + bookWidth - 2, y);
+                ctx.stroke();
+            }
+            
+            // Newark-TMS text on book cover
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${size * 0.045}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // Rotate text slightly for book perspective
+            ctx.save();
+            ctx.translate(bookX + bookWidth/2, bookY + bookHeight * 0.4);
+            ctx.rotate(-0.02);
+            ctx.fillText('Newark-TMS', 0, 0);
+            ctx.restore();
+            
+            // Subtitle on book
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.font = `${size * 0.025}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.save();
+            ctx.translate(bookX + bookWidth/2, bookY + bookHeight * 0.55);
+            ctx.rotate(-0.02);
+            ctx.fillText('Training System', 0, 0);
+            ctx.restore();
+            
+            // Load and draw favicon (replacing dollar sign)
+            const logoX = size * 0.7;
+            const logoY = size * 0.3;
+            const logoRadius = size * 0.09;
+            
+            // Background circle for logo
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(logoX, logoY, logoRadius, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Logo border
+            ctx.strokeStyle = '#002147';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Load favicon image
+            const favicon = new Image();
+            favicon.onload = function() {
+                // Draw favicon inside the circle with less margin
+                const logoSize = logoRadius * 1.9; // Increased from 1.6 to fill more space
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(logoX, logoY, logoRadius - 1, 0, 2 * Math.PI); // Reduced clipping margin from 2 to 1
+                ctx.clip();
+                ctx.drawImage(favicon, logoX - logoSize/2, logoY - logoSize/2, logoSize, logoSize);
+                ctx.restore();
+            };
+            favicon.onerror = function() {
+                // Fallback if favicon doesn't load
+                ctx.fillStyle = '#002147';
+                ctx.font = `bold ${size * 0.06}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('N', logoX, logoY);
+            };
+            
+            // Use loaded favicon or fallback
+            if (window.faviconDataUrl) {
+                favicon.src = window.faviconDataUrl;
+            } else {
+                // Fallback - show 'N' immediately
+                ctx.fillStyle = '#002147';
+                ctx.font = `bold ${size * 0.06}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('N', logoX, logoY);
+            }
+            
+            // Graduation cap (education symbol)
+            const capX = size * 0.5;
+            const capY = size * 0.2;
+            const capSize = size * 0.15;
+            
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.moveTo(capX - capSize/2, capY);
+            ctx.lineTo(capX + capSize/2, capY);
+            ctx.lineTo(capX + capSize/2 + 8, capY + 12);
+            ctx.lineTo(capX - capSize/2 - 8, capY + 12);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Cap tassel
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(capX + capSize/4, capY + 12, 2, 15);
+            ctx.beginPath();
+            ctx.arc(capX + capSize/4 + 1, capY + 30, 3, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Optional: Small logo or emblem at bottom
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.font = `${size * 0.03}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Newark Frontiers', size/2, size * 0.9);
+        }
+        
+        // Generate icons
+        createTMSIcon('canvas192', 192);
+        createTMSIcon('canvas512', 512);
+        
+        // Function to load favicon from file input
+        function loadFavicon(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    // Update favicon source and regenerate icons
+                    window.faviconDataUrl = e.target.result;
+                    createTMSIcon('canvas192', 192);
+                    createTMSIcon('canvas512', 512);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function downloadIcon(canvasId, filename) {
+            const canvas = document.getElementById(canvasId);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // Auto-generate message
+        console.log('TMS Icons generated! Click the download buttons to save them.');
+    </script>
+</body>
+</html>
